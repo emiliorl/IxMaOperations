@@ -31,11 +31,16 @@ import {
 const band = "flex items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/60 px-5 sm:px-6 py-3.5 text-sm font-semibold text-zinc-100";
 const panel = "rounded-xl border border-zinc-800/80 bg-zinc-900/30 overflow-hidden";
 
-export default async function ProblemPage(props: { params: Promise<{ locale: string; slug: string; id: string }> }) {
+export default async function ProblemPage(props: {
+  params: Promise<{ locale: string; slug: string; id: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
   const { locale, slug, id } = await props.params;
+  const { view } = await props.searchParams;
   setRequestLocale(locale);
 
   const { supabase, user, isAdmin } = await requireUser(locale);
+  const asClient = isAdmin && view === "clients"; // owner preview: hidden problems are not found, as for clients
   // Not a UUID, in a folder you can't open, or not on this project: all look the same.
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const project = await getProjectShell(supabase, slug);
@@ -43,7 +48,7 @@ export default async function ProblemPage(props: { params: Promise<{ locale: str
 
   // None of these depend on each other, only on the project.
   const [problem, access, allActivity, t, timeZone, sharedFiles] = await Promise.all([
-    getProblem(supabase, project.id, id, { includeHidden: isAdmin }),
+    getProblem(supabase, project.id, id, { includeHidden: isAdmin && !asClient, asClient }),
     getProjectAccess(supabase, user.id, project.id, project.organizationId),
     // "Ticket opened" is already visible as a row in the ticket history below, so it's left out here.
     getProjectEvents(supabase, project.id, null, 30, { milestoneId: id, excludeKind: "ticket_opened" }),

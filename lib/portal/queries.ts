@@ -141,6 +141,24 @@ export function isHiddenProblemCode(code: string | null | undefined): boolean {
   return Boolean(code && HIDDEN_PROBLEM_CODES.has(code.trim().toUpperCase()));
 }
 
+/**
+ * Plan items flagged `is_hidden` in the database. Row-level security already hides
+ * them from everyone but the owner; the owner's "view as client" preview needs the
+ * same filter applied here, because the owner's reads are not restricted.
+ */
+async function flaggedMilestoneIds(supabase: SupabaseClient, projectId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("project_milestones")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("is_hidden", true);
+  if (error) {
+    console.warn(`[portal] hidden plan items unavailable: ${error.message}`);
+    return new Set();
+  }
+  return new Set((data ?? []).map((row) => row.id as string));
+}
+
 export async function listProjects(
   supabase: SupabaseClient,
   opts?: { includeHidden?: boolean }
@@ -333,7 +351,7 @@ const PROJECT_CORE =
 export async function getProjectDetail(
   supabase: SupabaseClient,
   slug: string,
-  opts?: { includeHidden?: boolean }
+  opts?: { includeHidden?: boolean; asClient?: boolean }
 ): Promise<ProjectDetail | null> {
   const run = (extended: boolean, withWaiting = true) => {
     let milestoneCols = "id,title,description,status,department_id,due_date,sort_order";
@@ -368,6 +386,7 @@ export async function getProjectDetail(
   if (error) throw new Error(`Failed to load project: ${error.message}`);
   const project = data as unknown as ProjectDetailRow | null;
   if (!project) return null;
+  const flagged = opts?.asClient ? await flaggedMilestoneIds(supabase, project.id) : new Set<string>();
 
   return {
     id: project.id,
@@ -403,7 +422,7 @@ export async function getProjectDetail(
         summary: plainOrNull(m.summary),
         waitingFor: plainOrNull(m.waiting_for),
       }))
-      .filter((m) => (opts?.includeHidden ?? false) || !isHiddenProblemCode(m.code)),
+      .filter((m) => ((opts?.includeHidden ?? false) || !isHiddenProblemCode(m.code)) && !flagged.has(m.id)),
     team: (project.project_members ?? []).map((m) => {
       const profile = one<{ display_name: string; email?: string }>(m.profiles as never);
       return {
@@ -797,7 +816,7 @@ export async function getProblem(
   supabase: SupabaseClient,
   projectId: string,
   milestoneId: string,
-  opts?: { includeHidden?: boolean }
+  opts?: { includeHidden?: boolean; asClient?: boolean }
 ): Promise<ProblemDetail | null> {
   // All four only need the ids we already have, so they run together. If the
   // item turns out not to exist (or isn't visible), the rest is simply discarded.
@@ -851,6 +870,7 @@ export async function getProblem(
   } | null;
   const code = plainOrNull(extra?.code);
   if (!(opts?.includeHidden ?? false) && isHiddenProblemCode(code)) return null;
+  if (opts?.asClient && (await flaggedMilestoneIds(supabase, projectId)).has(milestoneId)) return null;
 
   return {
     id: item.id,

@@ -872,6 +872,8 @@
     "allFolders": "Acceso completo al proyecto",
     "noFolders": "Solo elementos de todo el proyecto",
     "accessTitle": "Acceso",
+    "viewAsClient": "Ver como cliente",
+    "exitClientView": "Volver a la vista de administrador",
     "companyAccessTitle": "Acceso a toda la empresa",
     "companyAccessHelp": "Personas que ven todos los proyectos y áreas de esta empresa, por ejemplo el CEO o el CFO. Solo tú puedes cambiarlo.",
     "accessLevel": {

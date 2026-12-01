@@ -327,9 +327,10 @@ export function workspaceStats(
  */
 export function projectFilterHref(
   slug: string,
-  filters: { dept?: string; tickets?: TicketFilter; tab?: ProjectTab | null; q?: string; sort?: TicketSort; mine?: boolean; psort?: string }
+  filters: { dept?: string; tickets?: TicketFilter; tab?: ProjectTab | null; q?: string; sort?: TicketSort; mine?: boolean; psort?: string; view?: "clients" }
 ) {
   const query: Record<string, string> = {};
+  if (filters.view === "clients") query.view = "clients"; // owner preview: the project as clients see it
   if (filters.dept) query.dept = filters.dept;
   if (filters.tab) query.tab = filters.tab;
   if (filters.tickets && filters.tickets !== "all") query.tickets = filters.tickets;

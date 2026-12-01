@@ -98,6 +98,10 @@ describe("filter links keep the other filter", () => {
     expect(projectFilterHref("acme", { tickets: "all" }).query).toEqual({});
     expect(projectFilterHref("acme", { dept: "all" }).query).toEqual({ dept: "all" });
   });
+  it("carries the owner's client preview along, and only when it is on", () => {
+    expect(projectFilterHref("acme", { dept: "fin", view: "clients" }).query).toEqual({ dept: "fin", view: "clients" });
+    expect(projectFilterHref("acme", {}).query).toEqual({});
+  });
   it("points at the project page", () => {
     expect(projectFilterHref("acme", {}).pathname).toBe("/portal/projects/acme");
   });

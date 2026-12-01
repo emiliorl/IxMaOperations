@@ -71,7 +71,7 @@ const REVIEW_LIST_MAX = 3;
 
 export default async function ProjectPage(props: {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ dept?: string; tab?: string; q?: string; access?: string; tickets?: string; sort?: string; mine?: string; psort?: string; visit?: string; meeting?: string }>;
+  searchParams: Promise<{ dept?: string; tab?: string; q?: string; access?: string; tickets?: string; sort?: string; mine?: string; psort?: string; visit?: string; meeting?: string; view?: string }>;
 }) {
   const { locale, slug } = await props.params;
   const {
@@ -85,11 +85,14 @@ export default async function ProjectPage(props: {
     psort: planSortParamRaw,
     visit: visitNotice,
     meeting: meetingNotice,
+    view: viewParam,
   } = await props.searchParams;
   setRequestLocale(locale);
 
   const { supabase, user, isAdmin } = await requireUser(locale);
-  const project = await getProjectDetail(supabase, slug, { includeHidden: isAdmin });
+  // Owner preview: the plan exactly as clients see it, with the hidden problems left out.
+  const asClient = isAdmin && viewParam === "clients";
+  const project = await getProjectDetail(supabase, slug, { includeHidden: isAdmin && !asClient, asClient });
   if (!project) notFound(); // a project you can't see looks exactly like one that doesn't exist
 
   // Only the project is needed to start all of these, so they run together.
@@ -142,7 +145,12 @@ export default async function ProjectPage(props: {
     ...(ticketSort !== "activity" ? { sort: ticketSort } : {}),
     ...(mine ? { mine: "1" } : {}),
     ...(planSort ? { psort: planSortParam(planSort)! } : {}),
+    ...(asClient ? { view: "clients" } : {}),
   };
+  // The same page with the preview switched the other way.
+  const previewQuery: Record<string, string> = { ...withoutSearch };
+  if (asClient) delete previewQuery.view;
+  else previewQuery.view = "clients";
   // With several areas and nothing chosen yet, the page is the area picker (like the projects page); an area, a tab or a search opens the workspace.
   const showAreas = hasSeveralAreas && filterFolder === null && deptParam === undefined && requestedTab === null && q === "";
 
@@ -196,6 +204,17 @@ export default async function ProjectPage(props: {
       {showLog && (
         <Link href={`/portal/projects/${slug}/log`} className={buttonVariants({ variant: "outline", size: "sm" })}>
           {t("logLink")} →
+        </Link>
+      )}
+      {isAdmin && (
+        <Link
+          href={{ pathname: `/portal/projects/${slug}`, query: previewQuery }}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            asClient && "border-amber-500/50 text-amber-300 hover:text-amber-200"
+          )}
+        >
+          {asClient ? t("exitClientView") : t("viewAsClient")}
         </Link>
       )}
     </div>
@@ -399,7 +418,7 @@ export default async function ProjectPage(props: {
   ];
 
   // Filters other than the one a control changes, so no control undoes another.
-  const keep = deptParam ? { dept: deptParam } : {};
+  const keep = { ...(deptParam ? { dept: deptParam } : {}), ...(asClient ? { view: "clients" as const } : {}) };
   const ticketView = { tickets: ticketFilter, sort: ticketSort, mine };
   const areaOptions = [{ value: "all", label: t("deptAll") }, ...project.departments.map((d) => ({ value: d.id, label: d.name }))];
   const chip = (active: boolean) =>
