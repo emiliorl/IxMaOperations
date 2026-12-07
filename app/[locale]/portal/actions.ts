@@ -12,6 +12,7 @@ import { alertOwner, notifyTicketPerson } from "@/lib/portal/notify-send";
 import { parseLanguage } from "@/lib/portal/preferences";
 import { DEFAULT_AVAILABILITY } from "@/lib/availability-config";
 import { localDate } from "@/lib/tz";
+import { cleanAnswers, followupInput, hasAnyAnswer, nextRound } from "@/lib/portal/followup";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
 import { createPortalAccount, inviteLinkFor, sendInviteEmailFor } from "@/lib/portal/people";
@@ -1017,4 +1018,77 @@ export async function updateProblem(_prev: FormState, formData: FormData): Promi
     .select("id");
   if (error) return { error: classify(error) };
   return data?.length ? { ok: true } : { error: "denied" };
+}
+
+// ---------------------------------------------------------------- follow-up check-ins
+
+/**
+ * A person's check-in on one problem: how it is going for them, at whatever stage they are in. It
+ * is saved as a new round (they can answer again later); nothing is edited or deleted. The text is
+ * encrypted like the rest of the portal's content, and row-level security makes sure the problem is
+ * one they can see.
+ */
+export async function submitFollowup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const locale = pickLocale(formData.get("locale"));
+  const { supabase, user } = await requireUser(locale);
+
+  const parsed = followupInput.safeParse({
+    projectSlug: text(formData, "projectSlug"),
+    milestoneId: text(formData, "milestoneId"),
+    stage: text(formData, "stage"),
+    usage: text(formData, "usage"),
+    ease: text(formData, "ease"),
+    hoursSaved: text(formData, "hoursSaved"),
+    errorsLevel: text(formData, "errorsLevel"),
+    errorsCount: text(formData, "errorsCount"),
+    satisfaction: text(formData, "satisfaction"),
+    expectation: text(formData, "expectation"),
+    working: text(formData, "working"),
+    friction: text(formData, "friction"),
+    help: text(formData, "help"),
+    blockers: formData.getAll("blockers").filter((v): v is string => typeof v === "string"),
+    note: text(formData, "note"),
+  });
+  if (!parsed.success) return { error: "invalid" };
+  const answers = cleanAnswers(parsed.data);
+  if (!hasAnyAnswer(answers)) return { error: "invalid" };
+
+  const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
+  if (!limit.allowed) return { error: "rate" };
+
+  const { data: project } = await supabase.from("projects").select("id").eq("slug", parsed.data.projectSlug).maybeSingle();
+  if (!project) return { error: "denied" };
+  const { data: item } = await supabase
+    .from("project_milestones")
+    .select("id,department_id")
+    .eq("id", parsed.data.milestoneId)
+    .eq("project_id", project.id)
+    .maybeSingle();
+  if (!item) return { error: "denied" }; // not on this project, or not visible to this person
+
+  const { data: previous } = await supabase
+    .from("problem_followups")
+    .select("round")
+    .eq("milestone_id", item.id)
+    .eq("user_id", user.id);
+  const round = nextRound((previous ?? []).map((row) => row.round as number));
+
+  const { error } = await supabase.from("problem_followups").insert({
+    project_id: project.id,
+    milestone_id: item.id,
+    department_id: item.department_id,
+    user_id: user.id,
+    round,
+    stage: answers.stage,
+    usage: answers.usage,
+    ease: answers.ease,
+    hours_saved: answers.hoursSaved,
+    errors_level: answers.errorsLevel,
+    errors_count: answers.errorsCount,
+    satisfaction: answers.satisfaction,
+    expectation: answers.expectation,
+    feedback: encryptField(JSON.stringify(answers.texts)),
+  });
+  if (error) return { error: classify(error) };
+  return { ok: true };
 }

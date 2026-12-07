@@ -47,6 +47,7 @@ export default async function ProblemPage(props: {
   if (!project) notFound();
 
   // None of these depend on each other, only on the project.
+  const tf = await getTranslations("Followup");
   const [problem, access, allActivity, t, timeZone, sharedFiles] = await Promise.all([
     getProblem(supabase, project.id, id, { includeHidden: isAdmin && !asClient, asClient }),
     getProjectAccess(supabase, user.id, project.id, project.organizationId),
@@ -120,6 +121,11 @@ export default async function ProblemPage(props: {
               {mayOpen && (
                 <Link href={newTicket} className={`${buttonVariants({ size: "lg" })} w-full sm:w-auto`}>
                   {t("openTicketFor")}
+                </Link>
+              )}
+              {!isAdmin && (
+                <Link href={`/portal/projects/${slug}/followup/${id}`} className={`${buttonVariants({ variant: "outline", size: "lg" })} w-full sm:w-auto`}>
+                  {tf("seeFeedbackLink")}
                 </Link>
               )}
               {/* A call about this problem: the booking opens inside the portal with this team and problem already chosen. */}

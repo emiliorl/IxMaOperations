@@ -1369,5 +1369,118 @@
         }
       ]
     }
+  },
+  "Followup": {
+    "eyebrow": "Follow-up",
+    "listTitle": "How is it going?",
+    "listIntro": "Tell us how each solution is working for you. Some of you have used it for weeks, some are still trying it out and some haven't started yet. Every answer is useful, and there are no wrong ones.",
+    "listEmpty": "There is nothing to give feedback on yet.",
+    "sent": "Sent · round {n}",
+    "notSent": "Not sent yet",
+    "giveFeedback": "Give feedback",
+    "giveAgain": "Send a new update",
+    "seeResponses": "See all responses",
+    "backToList": "Back to the list",
+    "formTitle": "Your feedback",
+    "formIntro": "It takes about 3 minutes, and you can skip anything that doesn't apply. Your answers go only to the team running this project.",
+    "round": "Round {n}",
+    "startedWith": "What you told us at the start",
+    "startedWithNone": "We don't have your original words on file for this one. This is the problem we set out to solve:",
+    "weProposed": "What we proposed",
+    "stageQuestion": "Where are you with this today?",
+    "stageHelp": "Pick the closest one. The questions that follow change with your answer.",
+    "stage": {
+      "using": {
+        "title": "I've been using it for a while",
+        "hint": "It's part of my routine, or close to it."
+      },
+      "testing": {
+        "title": "I'm still trying it out",
+        "hint": "Recently started, learning it, or testing it on a few cases."
+      },
+      "not_started": {
+        "title": "I haven't been able to start yet",
+        "hint": "That's useful to know too. There's no judgment, and we'd like to help."
+      }
+    },
+    "sectionScore": "How it's going",
+    "sectionNotes": "In your words",
+    "sectionStart": "What would help you start",
+    "usage": "How often do you use it?",
+    "usageOptions": {
+      "daily": "Every day",
+      "several_week": "2–4 times a week",
+      "weekly": "Once a week",
+      "rarely": "Rarely",
+      "not_used": "Not used yet"
+    },
+    "ease": "How easy is it to use?",
+    "easyLow": "Very difficult",
+    "easyHigh": "Very easy",
+    "hoursSaved": "About how many hours a week does it save you?",
+    "hoursSavedHelp": "A rough guess is fine. Leave it empty if you're not sure yet.",
+    "hoursUnit": "hours / week",
+    "errors": "Has it reduced mistakes or rework?",
+    "errorsOptions": {
+      "none": "Not really",
+      "slight": "Slightly",
+      "moderate": "Moderately",
+      "significant": "A lot"
+    },
+    "errorsCount": "If you can, about how many mistakes did it prevent? (optional)",
+    "satisfaction": "Overall, how satisfied are you?",
+    "satLow": "Very low",
+    "satHigh": "Very high",
+    "expectationUsing": "Compared with what you hoped for at the start, how is it doing?",
+    "expectationTesting": "So far, does it look like it will cover what you described at the start?",
+    "expectationOptions": {
+      "met": "Yes, it does what I hoped",
+      "partly": "Partly, some things are still missing",
+      "not_yet": "Not yet"
+    },
+    "working": "What is working best so far?",
+    "workingHelp": "Anything that feels faster, easier or better than before.",
+    "friction": "What has been hard, confusing or still manual?",
+    "frictionHelp": "Errors, confusing steps, cases it doesn't handle, or workarounds you still need.",
+    "help": "What would help you use it better?",
+    "helpHelp": "A short guide, a video, a walkthrough, a change to the tool or a permission.",
+    "blockers": "What has made it hard to start? Choose any that apply.",
+    "blockerOptions": {
+      "no_time": "I haven't had time yet",
+      "need_training": "I need a walkthrough or some training",
+      "no_access": "I can't access it yet (login, permission or install)",
+      "not_clear": "I'm not sure how it applies to my work",
+      "waiting_us": "I'm waiting on something from the project team",
+      "not_for_me": "It doesn't fit how I work"
+    },
+    "note": "Anything else you'd like us to know? (optional)",
+    "noteHelp": "For example, a good moment for a short walkthrough.",
+    "optional": "optional",
+    "send": "Send my feedback",
+    "sending": "Sending…",
+    "thanksTitle": "Thank you",
+    "thanksUsing": "Your feedback helps us improve it for everyone on the team.",
+    "thanksTesting": "Good to hear how the first days are going. We'll take it into account and come back to you.",
+    "thanksNotStarted": "Thanks for telling us. We'll get in touch to help you get started. There's no rush.",
+    "errorInvalid": "Please answer at least one question before sending.",
+    "errorDenied": "You don't have access to give feedback on this one.",
+    "errorGeneric": "We couldn't save that. Please try again in a moment.",
+    "errorRate": "You've sent several updates in a short time. Please try again later.",
+    "respTitle": "Follow-up responses",
+    "respIntro": "What the team has sent so far, by problem.",
+    "respNone": "No responses yet.",
+    "respNoneForProblem": "No responses yet",
+    "respCount": "{n} responses",
+    "respAvgEase": "Ease {v}/5",
+    "respAvgSat": "Satisfaction {v}/5",
+    "respHours": "{v} h/week saved",
+    "respStageCounts": "Using {using} · Testing {testing} · Not started {not_started}",
+    "respBlockers": "Reasons for not starting",
+    "respFrictionLabel": "Friction",
+    "respWorkingLabel": "Working",
+    "respHelpLabel": "Would help",
+    "respNoteLabel": "Note",
+    "respExpectation": "Against the original expectation",
+    "seeFeedbackLink": "Share how it's going"
   }
 }

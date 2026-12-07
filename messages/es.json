@@ -1369,5 +1369,118 @@
         }
       ]
     }
+  },
+  "Followup": {
+    "eyebrow": "Seguimiento",
+    "listTitle": "¿Cómo les va?",
+    "listIntro": "Cuéntanos cómo está funcionando cada solución para ti. Algunos ya la usan desde hace semanas, otros todavía la están probando y otros aún no han empezado. Todas las respuestas sirven y no hay respuestas incorrectas.",
+    "listEmpty": "Todavía no hay nada sobre lo que dar tu opinión.",
+    "sent": "Enviado · ronda {n}",
+    "notSent": "Aún sin enviar",
+    "giveFeedback": "Dar mi opinión",
+    "giveAgain": "Enviar una nueva actualización",
+    "seeResponses": "Ver todas las respuestas",
+    "backToList": "Volver a la lista",
+    "formTitle": "Tu opinión",
+    "formIntro": "Toma unos 3 minutos y puedes saltar lo que no aplique. Tus respuestas solo las ve el equipo que lleva este proyecto.",
+    "round": "Ronda {n}",
+    "startedWith": "Lo que nos contaste al inicio",
+    "startedWithNone": "No tenemos tus palabras originales de este caso. Este es el problema que quisimos resolver:",
+    "weProposed": "Lo que propusimos",
+    "stageQuestion": "¿En qué punto estás con esto hoy?",
+    "stageHelp": "Elige la opción más cercana. Las preguntas siguientes cambian según tu respuesta.",
+    "stage": {
+      "using": {
+        "title": "Ya lo uso desde hace un tiempo",
+        "hint": "Ya es parte de mi rutina, o casi."
+      },
+      "testing": {
+        "title": "Todavía lo estoy probando",
+        "hint": "Empecé hace poco, lo estoy aprendiendo o lo pruebo en algunos casos."
+      },
+      "not_started": {
+        "title": "Todavía no he podido empezar",
+        "hint": "También es útil saberlo. No hay ningún juicio y queremos ayudarte."
+      }
+    },
+    "sectionScore": "Cómo va",
+    "sectionNotes": "En tus palabras",
+    "sectionStart": "Qué te ayudaría a empezar",
+    "usage": "¿Con qué frecuencia lo usas?",
+    "usageOptions": {
+      "daily": "Todos los días",
+      "several_week": "2–4 veces por semana",
+      "weekly": "Una vez por semana",
+      "rarely": "Casi nunca",
+      "not_used": "Aún no lo uso"
+    },
+    "ease": "¿Qué tan fácil es de usar?",
+    "easyLow": "Muy difícil",
+    "easyHigh": "Muy fácil",
+    "hoursSaved": "¿Aproximadamente cuántas horas a la semana te ahorra?",
+    "hoursSavedHelp": "Un cálculo aproximado está bien. Déjalo vacío si todavía no estás seguro.",
+    "hoursUnit": "horas / semana",
+    "errors": "¿Ha reducido errores o retrabajo?",
+    "errorsOptions": {
+      "none": "Casi no",
+      "slight": "Un poco",
+      "moderate": "Moderadamente",
+      "significant": "Bastante"
+    },
+    "errorsCount": "Si puedes, ¿cuántos errores aproximadamente evitó? (opcional)",
+    "satisfaction": "En general, ¿qué tan satisfecho estás?",
+    "satLow": "Muy baja",
+    "satHigh": "Muy alta",
+    "expectationUsing": "Comparado con lo que esperabas al inicio, ¿cómo va?",
+    "expectationTesting": "Hasta ahora, ¿parece que cubrirá lo que nos describiste al inicio?",
+    "expectationOptions": {
+      "met": "Sí, hace lo que esperaba",
+      "partly": "En parte, todavía faltan cosas",
+      "not_yet": "Todavía no"
+    },
+    "working": "¿Qué es lo que mejor funciona hasta ahora?",
+    "workingHelp": "Lo que se siente más rápido, más fácil o mejor que antes.",
+    "friction": "¿Qué ha sido difícil, confuso o sigue siendo manual?",
+    "frictionHelp": "Errores, pasos confusos, casos que no resuelve o soluciones temporales que todavía necesitas.",
+    "help": "¿Qué te ayudaría a usarlo mejor?",
+    "helpHelp": "Una guía corta, un video, una capacitación, un cambio en la herramienta o un permiso.",
+    "blockers": "¿Qué te ha dificultado empezar? Elige las que apliquen.",
+    "blockerOptions": {
+      "no_time": "Todavía no he tenido tiempo",
+      "need_training": "Necesito una explicación o capacitación",
+      "no_access": "Todavía no tengo acceso (usuario, permiso o instalación)",
+      "not_clear": "No tengo claro cómo aplica a mi trabajo",
+      "waiting_us": "Estoy esperando algo del equipo del proyecto",
+      "not_for_me": "No encaja con mi forma de trabajar"
+    },
+    "note": "¿Algo más que quieras que sepamos? (opcional)",
+    "noteHelp": "Por ejemplo, un buen momento para una explicación corta.",
+    "optional": "opcional",
+    "send": "Enviar mi opinión",
+    "sending": "Enviando…",
+    "thanksTitle": "Gracias",
+    "thanksUsing": "Tu opinión nos ayuda a mejorarlo para todo el equipo.",
+    "thanksTesting": "Es bueno saber cómo van los primeros días. Lo tendremos en cuenta y volveremos contigo.",
+    "thanksNotStarted": "Gracias por contarnos. Te contactaremos para ayudarte a empezar. No hay prisa.",
+    "errorInvalid": "Responde al menos una pregunta antes de enviar.",
+    "errorDenied": "No tienes acceso para opinar sobre este caso.",
+    "errorGeneric": "No pudimos guardarlo. Inténtalo de nuevo en un momento.",
+    "errorRate": "Enviaste varias actualizaciones en poco tiempo. Inténtalo más tarde.",
+    "respTitle": "Respuestas de seguimiento",
+    "respIntro": "Lo que ha enviado el equipo hasta ahora, por problema.",
+    "respNone": "Todavía no hay respuestas.",
+    "respNoneForProblem": "Aún sin respuestas",
+    "respCount": "{n} respuestas",
+    "respAvgEase": "Facilidad {v}/5",
+    "respAvgSat": "Satisfacción {v}/5",
+    "respHours": "{v} h/semana ahorradas",
+    "respStageCounts": "Usando {using} · Probando {testing} · Sin empezar {not_started}",
+    "respBlockers": "Razones para no empezar",
+    "respFrictionLabel": "Fricción",
+    "respWorkingLabel": "Funciona",
+    "respHelpLabel": "Ayudaría",
+    "respNoteLabel": "Nota",
+    "respExpectation": "Frente a la expectativa original",
+    "seeFeedbackLink": "Contar cómo va"
   }
 }
