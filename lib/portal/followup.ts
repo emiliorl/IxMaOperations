@@ -45,13 +45,17 @@ const NONE: StageFields = {
   expectation: false, working: false, friction: false, help: false, blockers: false, note: false,
 };
 
+/** Problems the follow-up asks about: not ones nobody has started on our side (pending) or that are stuck (blocked). */
+export const FOLLOWUP_HIDDEN_STATUSES: readonly MilestoneStatus[] = ["pending", "blocked"];
+export const askAboutProblem = (status: MilestoneStatus): boolean => !FOLLOWUP_HIDDEN_STATUSES.includes(status);
+
 /** Which questions each stage sees. "testing" leaves out the numbers that only mean something after some weeks. */
 export function fieldsFor(stage: FollowupStage): StageFields {
   switch (stage) {
     case "using":
-      return { ...NONE, usage: true, ease: true, hoursSaved: true, errors: true, satisfaction: true, expectation: true, working: true, friction: true, help: true };
+      return { ...NONE, usage: true, ease: true, hoursSaved: true, errors: true, satisfaction: true, expectation: true, working: true, friction: true, help: true, note: true };
     case "testing":
-      return { ...NONE, usage: true, ease: true, expectation: true, working: true, friction: true, help: true };
+      return { ...NONE, usage: true, ease: true, expectation: true, working: true, friction: true, help: true, note: true };
     case "not_started":
       return { ...NONE, blockers: true, note: true };
   }
@@ -87,6 +91,14 @@ export const followupInput = z.object({
   note: longText,
 });
 export type FollowupInput = z.infer<typeof followupInput>;
+
+/** One row of the quick check-in: a stage, an optional ease score and an optional comment. */
+export const quickRowInput = z.object({
+  milestoneId: z.string().uuid(),
+  stage: z.enum(FOLLOWUP_STAGES),
+  ease: optionalScale,
+  comment: longText,
+});
 
 /** What is stored for one check-in once the answers that do not belong to its stage are dropped. */
 export interface FollowupAnswers {

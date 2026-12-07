@@ -1481,6 +1481,19 @@
     "respHelpLabel": "Ayudaría",
     "respNoteLabel": "Nota",
     "respExpectation": "Frente a la expectativa original",
-    "seeFeedbackLink": "Contar cómo va"
+    "seeFeedbackLink": "Contar cómo va",
+  "thanksQuick": "Gracias. Tus respuestas se guardaron. Puedes agregar más detalle en cualquier problema cuando quieras.",
+  "sendQuick": "Enviar mis respuestas",
+  "quickHelp": "Los problemas que no toques no se envían. Puedes volver y responder de nuevo más adelante.",
+  "stageShort": {
+    "using": "Ya lo uso",
+    "testing": "Lo estoy probando",
+    "not_started": "No he empezado"
+  },
+  "comment": "Comentario",
+  "commentPlaceholder": "¿Algo que quieras contarnos? (opcional)",
+  "commentPlaceholderStart": "¿Qué te ayudaría a empezar? (opcional)",
+  "addDetail": "Agregar más detalle",
+  "errorQuickInvalid": "Elige en qué punto estás en al menos un problema antes de enviar."
   }
 }

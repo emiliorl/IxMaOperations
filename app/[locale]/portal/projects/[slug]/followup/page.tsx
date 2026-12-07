@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/portal/BackLink";
-import { Pill } from "@/components/portal/Pills";
+import { QuickFollowup, type QuickItem } from "@/components/portal/QuickFollowup";
 import { buttonVariants } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
+import { askAboutProblem, defaultStage } from "@/lib/portal/followup";
 import { listMyFollowups } from "@/lib/portal/followup-queries";
 import { getProjectDetail } from "@/lib/portal/queries";
 
@@ -29,12 +30,20 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
   const rounds = new Map<string, number>();
   for (const f of mine) rounds.set(f.milestoneId, Math.max(rounds.get(f.milestoneId) ?? 0, f.round));
 
+  // Problems nobody has started or that are blocked are not asked about; hidden ones never reach this list.
   const folderName = new Map(project.departments.map((d) => [d.id, d.name]));
-  const groups = new Map<string, typeof project.milestones>();
-  for (const m of project.milestones) {
-    const key = m.departmentId ? (folderName.get(m.departmentId) ?? "—") : tp("deptProjectWide");
-    groups.set(key, [...(groups.get(key) ?? []), m]);
-  }
+  const items: QuickItem[] = project.milestones
+    .filter((m) => askAboutProblem(m.status))
+    .map((m) => ({
+      id: m.id,
+      code: m.code,
+      title: m.title,
+      status: m.status,
+      statusLabel: tp(`milestoneStatus.${m.status}`),
+      folder: m.departmentId ? (folderName.get(m.departmentId) ?? "—") : tp("deptProjectWide"),
+      round: rounds.get(m.id) ?? null,
+      suggested: defaultStage(m.status),
+    }));
 
   return (
     <div className="py-10 md:py-14">
@@ -50,38 +59,7 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
           </Link>
         )}
 
-        {project.milestones.length === 0 && <p className="text-sm text-zinc-400">{t("listEmpty")}</p>}
-
-        {Array.from(groups.entries()).map(([folder, items]) => (
-          <section key={folder} className="space-y-3">
-            <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-500">{folder}</h2>
-            <ul className="space-y-2.5">
-              {items.map((m) => {
-                const round = rounds.get(m.id);
-                return (
-                  <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4">
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {m.code && <span className="font-mono text-xs text-zinc-400">{m.code}</span>}
-                        <Pill kind="milestone" value={m.status} label={tp(`milestoneStatus.${m.status}`)} />
-                        <span className={`text-xs ${round ? "text-emerald-400" : "text-zinc-500"}`}>
-                          {round ? t("sent", { n: round }) : t("notSent")}
-                        </span>
-                      </div>
-                      <p className="break-words text-sm font-medium text-zinc-100">{m.title}</p>
-                    </div>
-                    <Link
-                      href={`/portal/projects/${slug}/followup/${m.id}`}
-                      className={buttonVariants({ variant: round ? "outline" : "default", size: "sm" })}
-                    >
-                      {round ? t("giveAgain") : t("giveFeedback")}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        {items.length === 0 ? <p className="text-sm text-zinc-400">{t("listEmpty")}</p> : <QuickFollowup locale={locale} projectSlug={slug} items={items} />}
       </div>
     </div>
   );

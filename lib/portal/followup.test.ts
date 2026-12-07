@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAnswers, defaultStage, fieldsFor, followupInput, hasAnyAnswer, nextRound, parseTexts, teamSaidSection } from "./followup";
+import { askAboutProblem, cleanAnswers, quickRowInput, defaultStage, fieldsFor, followupInput, hasAnyAnswer, nextRound, parseTexts, teamSaidSection } from "./followup";
 
 const base = {
   projectSlug: "domus", milestoneId: "11111111-1111-4111-8111-111111111111", stage: "using",
@@ -60,5 +60,18 @@ describe("followup", () => {
   it("numbers rounds per person and problem", () => {
     expect(nextRound([])).toBe(1);
     expect(nextRound([1, 2])).toBe(3);
+  });
+
+  it("does not ask about problems that are pending or blocked", () => {
+    expect(askAboutProblem("pending")).toBe(false);
+    expect(askAboutProblem("blocked")).toBe(false);
+    for (const s of ["in_progress", "waiting", "completed"] as const) expect(askAboutProblem(s)).toBe(true);
+  });
+
+  it("validates a quick row", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(quickRowInput.safeParse({ milestoneId: id, stage: "testing", ease: "", comment: "ok" }).success).toBe(true);
+    expect(quickRowInput.safeParse({ milestoneId: id, stage: "", ease: "", comment: "" }).success).toBe(false);
+    expect(quickRowInput.safeParse({ milestoneId: id, stage: "using", ease: "9", comment: "" }).success).toBe(false);
   });
 });

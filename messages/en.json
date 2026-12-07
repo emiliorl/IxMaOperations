@@ -1481,6 +1481,19 @@
     "respHelpLabel": "Would help",
     "respNoteLabel": "Note",
     "respExpectation": "Against the original expectation",
-    "seeFeedbackLink": "Share how it's going"
+    "seeFeedbackLink": "Share how it's going",
+  "thanksQuick": "Thanks. Your answers were saved. You can add more detail on any problem whenever you like.",
+  "sendQuick": "Send my answers",
+  "quickHelp": "Problems you leave untouched are not sent. You can come back and answer again later.",
+  "stageShort": {
+    "using": "Using it",
+    "testing": "Trying it out",
+    "not_started": "Not started"
+  },
+  "comment": "Comment",
+  "commentPlaceholder": "Anything you'd like to tell us? (optional)",
+  "commentPlaceholderStart": "What would help you start? (optional)",
+  "addDetail": "Add more detail",
+  "errorQuickInvalid": "Choose where you are on at least one problem before sending."
   }
 }
