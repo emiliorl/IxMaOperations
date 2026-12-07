@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { askAboutProblem, defaultStage } from "@/lib/portal/followup";
+import { measuresFor } from "@/lib/portal/measures";
 import { listMyFollowups } from "@/lib/portal/followup-queries";
 import { getProjectDetail } from "@/lib/portal/queries";
 
@@ -43,6 +44,7 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
       folder: m.departmentId ? (folderName.get(m.departmentId) ?? "—") : tp("deptProjectWide"),
       round: rounds.get(m.id) ?? null,
       suggested: defaultStage(m.status),
+      measures: measuresFor(m.code),
     }));
 
   return (

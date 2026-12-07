@@ -4,6 +4,7 @@ import { BackLink } from "@/components/portal/BackLink";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { listProjectFollowups, type FollowupRow } from "@/lib/portal/followup-queries";
+import { measuresFor, parseReported, progress, reached } from "@/lib/portal/measures";
 import { getProjectDetail } from "@/lib/portal/queries";
 
 const avg = (values: (number | null)[]): string | null => {
@@ -49,6 +50,23 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
           const hours = list.reduce((sum, r) => sum + (r.hoursSaved ?? 0), 0);
           const blockers = new Map<string, number>();
           for (const r of list) for (const b of r.texts.blockers) blockers.set(b, (blockers.get(b) ?? 0) + 1);
+          // Each person's latest number per measure (rows are newest first), then the average of those.
+          const defs = measuresFor(m.code);
+          const measureRows = defs.map((d) => {
+            const seen = new Set<string>();
+            const values: number[] = [];
+            for (const r of list) {
+              if (seen.has(r.userId)) continue;
+              const v = parseReported(r.measures, [d])[d.key];
+              if (v !== undefined) {
+                seen.add(r.userId);
+                values.push(v);
+              }
+            }
+            const current = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+            return { d, current, n: values.length, prog: current === null ? null : progress(d, current), ok: current === null ? null : reached(d, current) };
+          });
+          const withData = measureRows.filter((r) => r.current !== null);
           return (
             <section key={m.id} className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-5">
               <div className="space-y-1">
@@ -73,6 +91,30 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {defs.length > 0 && (
+                    <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
+                      <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+                        {t("respMeasures")}
+                        {withData.length > 0 && ` · ${t("respReachedOf", { a: withData.filter((r) => r.ok).length, b: withData.length })}`}
+                      </p>
+                      {measureRows.map(({ d, current, n, prog, ok }) => (
+                        <div key={d.key} className="space-y-1 border-t border-zinc-800 pt-2 first:border-t-0 first:pt-0">
+                          <p className="text-sm text-zinc-200">{d.label}</p>
+                          <p className="text-xs text-zinc-400">
+                            {t("respBaseline")}: {d.baselineText} · {t("respTarget")}: {d.targetText}
+                          </p>
+                          {current === null ? (
+                            <p className="text-xs text-zinc-600">—</p>
+                          ) : (
+                            <p className={`text-xs ${ok ? "text-emerald-400" : "text-amber-300"}`}>
+                              {t("respReported")}: {Number.isInteger(current) ? current : current.toFixed(1)} {d.unit} ({t("respPeople", { n })})
+                              {prog !== null && ` · ${Math.round(Math.min(Math.max(prog, 0), 9.99) * 100)}%`}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {blockers.size > 0 && (
                     <p className="text-xs text-zinc-400">
                       {t("respBlockers")}:{" "}
@@ -92,6 +134,7 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
                             r.satisfaction !== null && t("respAvgSat", { v: r.satisfaction }),
                             r.hoursSaved !== null && t("respHours", { v: r.hoursSaved }),
                             r.errorsLevel && `${t("errors")} ${t(`errorsOptions.${r.errorsLevel}`)}${r.errorsCount !== null ? ` (${r.errorsCount})` : ""}`,
+                            defs.length > 0 && Object.keys(parseReported(r.measures, defs)).length > 0 && defs.map((d) => { const v = parseReported(r.measures, defs)[d.key]; return v === undefined ? null : `${d.label.split("?")[0].slice(0, 60)}: ${v} ${d.unit}`; }).filter(Boolean).join(" · "),
                             r.expectation && `${t("respExpectation")}: ${t(`expectationOptions.${r.expectation}`)}`,
                           ]
                             .filter(Boolean)

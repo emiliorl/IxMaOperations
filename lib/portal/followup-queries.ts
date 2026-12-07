@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptLoose } from "@/lib/field-crypto";
-import { parseTexts, type FollowupAnswers, type FollowupStage } from "./followup";
+import { parseTexts, storedMeasures, type FollowupAnswers, type FollowupStage } from "./followup";
 
 /** Reads for the follow-up check-ins. Row-level security decides what comes back: a person gets their own, the owner gets all. */
 
@@ -33,7 +33,9 @@ export async function listMyFollowups(supabase: SupabaseClient, projectId: strin
   }));
 }
 
-export interface FollowupRow extends Omit<FollowupAnswers, "texts"> {
+export interface FollowupRow extends Omit<FollowupAnswers, "texts" | "measures"> {
+  /** Raw reported values; filter with parseReported against the problem's measures before using. */
+  measures: unknown;
   id: string;
   milestoneId: string;
   userId: string;
@@ -75,6 +77,7 @@ export async function listProjectFollowups(supabase: SupabaseClient, projectId: 
       satisfaction: r.satisfaction as number | null,
       expectation: r.expectation as FollowupAnswers["expectation"],
       texts: parseTexts(decryptLoose(r.feedback as string | null)),
+      measures: storedMeasures(decryptLoose(r.feedback as string | null)),
     };
   });
 }

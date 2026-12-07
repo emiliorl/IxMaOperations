@@ -1494,6 +1494,18 @@
   "commentPlaceholder": "¿Algo que quieras contarnos? (opcional)",
   "commentPlaceholderStart": "¿Qué te ayudaría a empezar? (opcional)",
   "addDetail": "Agregar más detalle",
-  "errorQuickInvalid": "Elige en qué punto estás en al menos un problema antes de enviar."
+  "errorQuickInvalid": "Elige en qué punto estás en al menos un problema antes de enviar.",
+  "measuresTitle": "Frente a lo que nos contaste",
+  "measureStart": "Al inicio",
+  "measureTarget": "Meta",
+  "measureToday": "Hoy",
+  "measuresHelp": "Da tu mejor estimado de hoy. Deja en blanco lo que todavía no puedas medir.",
+  "respMeasures": "Frente al diagnóstico",
+  "respBaseline": "Inicio",
+  "respTarget": "Meta",
+  "respReported": "Reportado",
+  "respReachedOf": "{a} de {b} metas alcanzadas",
+  "respPeople": "{n} respuestas",
+  "respNoMeasures": "No hay metas medibles definidas para este problema."
   }
 }

@@ -16,7 +16,9 @@ import {
   fieldsFor,
   type FollowupStage,
 } from "@/lib/portal/followup";
+import type { Measure } from "@/lib/portal/measures";
 import { Field } from "./Field";
+import { MeasureInputs } from "./MeasureInputs";
 
 const choice =
   "flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-3.5 text-sm text-zinc-200 transition-colors hover:border-zinc-600 has-[:checked]:border-zinc-300 has-[:checked]:bg-zinc-900";
@@ -70,6 +72,7 @@ export function FollowupForm({
   initialStage,
   round,
   backHref,
+  measures,
 }: {
   locale: string;
   projectSlug: string;
@@ -77,6 +80,8 @@ export function FollowupForm({
   initialStage: FollowupStage;
   round: number;
   backHref: string;
+  /** What the diagnosis recorded for this problem, to compare today's numbers with. */
+  measures: Measure[];
 }) {
   const t = useTranslations("Followup");
   const [state, action, pending] = useActionState<FormState, FormData>(submitFollowup, {});
@@ -192,6 +197,8 @@ export function FollowupForm({
           </div>
         </Field>
       )}
+
+      {f.measures && measures.length > 0 && <MeasureInputs measures={measures} />}
 
       {(f.working || f.friction || f.help) && section(t("sectionNotes"))}
       {f.working && (

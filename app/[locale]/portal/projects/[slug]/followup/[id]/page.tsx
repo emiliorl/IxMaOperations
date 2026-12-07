@@ -7,6 +7,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { defaultStage, nextRound, teamSaidSection } from "@/lib/portal/followup";
 import { listMyFollowups } from "@/lib/portal/followup-queries";
+import { measuresFor } from "@/lib/portal/measures";
 import { getProblem, getProjectShell } from "@/lib/portal/queries";
 
 /**
@@ -59,6 +60,7 @@ export default async function FollowupFormPage(props: { params: Promise<{ locale
           initialStage={defaultStage(problem.status)}
           round={round}
           backHref={listHref}
+          measures={measuresFor(problem.code)}
         />
       </div>
     </div>

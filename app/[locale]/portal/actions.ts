@@ -12,7 +12,8 @@ import { alertOwner, notifyTicketPerson } from "@/lib/portal/notify-send";
 import { parseLanguage } from "@/lib/portal/preferences";
 import { DEFAULT_AVAILABILITY } from "@/lib/availability-config";
 import { localDate } from "@/lib/tz";
-import { askAboutProblem, cleanAnswers, followupInput, hasAnyAnswer, nextRound, quickRowInput } from "@/lib/portal/followup";
+import { askAboutProblem, cleanAnswers, followupInput, hasAnyAnswer, nextRound, quickRowInput, readMeasureFields, storedFeedback } from "@/lib/portal/followup";
+import { measuresFor } from "@/lib/portal/measures";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
 import { createPortalAccount, inviteLinkFor, sendInviteEmailFor } from "@/lib/portal/people";
@@ -1022,19 +1023,37 @@ export async function updateProblem(_prev: FormState, formData: FormData): Promi
 
 // ---------------------------------------------------------------- follow-up check-ins
 
+/** The numbers a person reported for this problem's measures (see lib/portal/measures.ts); keys of other problems are never read. */
+const reportedFor = (code: string | null | undefined, get: (name: string) => string) =>
+  readMeasureFields(get, measuresFor(code).map((m) => m.key));
+
 /**
- * A person's check-in on one problem: how it is going for them, at whatever stage they are in. It
- * is saved as a new round (they can answer again later); nothing is edited or deleted. The text is
- * encrypted like the rest of the portal's content, and row-level security makes sure the problem is
- * one they can see.
+ * A person's check-in on one problem: how it is going for them, at whatever stage they are in, and the
+ * numbers to compare with the diagnosis. It is saved as a new round (they can answer again later);
+ * nothing is edited or deleted. The text and numbers are encrypted like the rest of the portal's
+ * content, and row-level security makes sure the problem is one they can see.
  */
 export async function submitFollowup(_prev: FormState, formData: FormData): Promise<FormState> {
   const locale = pickLocale(formData.get("locale"));
   const { supabase, user } = await requireUser(locale);
 
+  const slug = text(formData, "projectSlug");
+  const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
+  if (!limit.allowed) return { error: "rate" };
+
+  const { data: project } = SLUG.test(slug) ? await supabase.from("projects").select("id").eq("slug", slug).maybeSingle() : { data: null };
+  if (!project) return { error: "denied" };
+  const { data: item } = await supabase
+    .from("project_milestones")
+    .select("id,department_id,code")
+    .eq("id", text(formData, "milestoneId"))
+    .eq("project_id", project.id)
+    .maybeSingle();
+  if (!item) return { error: "denied" }; // not on this project, or not visible to this person
+
   const parsed = followupInput.safeParse({
-    projectSlug: text(formData, "projectSlug"),
-    milestoneId: text(formData, "milestoneId"),
+    projectSlug: slug,
+    milestoneId: item.id,
     stage: text(formData, "stage"),
     usage: text(formData, "usage"),
     ease: text(formData, "ease"),
@@ -1048,23 +1067,11 @@ export async function submitFollowup(_prev: FormState, formData: FormData): Prom
     help: text(formData, "help"),
     blockers: formData.getAll("blockers").filter((v): v is string => typeof v === "string"),
     note: text(formData, "note"),
+    measures: reportedFor(decryptLoose(item.code), (name) => text(formData, name)),
   });
   if (!parsed.success) return { error: "invalid" };
   const answers = cleanAnswers(parsed.data);
   if (!hasAnyAnswer(answers)) return { error: "invalid" };
-
-  const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
-  if (!limit.allowed) return { error: "rate" };
-
-  const { data: project } = await supabase.from("projects").select("id").eq("slug", parsed.data.projectSlug).maybeSingle();
-  if (!project) return { error: "denied" };
-  const { data: item } = await supabase
-    .from("project_milestones")
-    .select("id,department_id")
-    .eq("id", parsed.data.milestoneId)
-    .eq("project_id", project.id)
-    .maybeSingle();
-  if (!item) return { error: "denied" }; // not on this project, or not visible to this person
 
   const { data: previous } = await supabase
     .from("problem_followups")
@@ -1087,16 +1094,16 @@ export async function submitFollowup(_prev: FormState, formData: FormData): Prom
     errors_count: answers.errorsCount,
     satisfaction: answers.satisfaction,
     expectation: answers.expectation,
-    feedback: encryptField(JSON.stringify(answers.texts)),
+    feedback: encryptField(storedFeedback(answers)),
   });
   if (error) return { error: classify(error) };
   return { ok: true };
 }
 
 /**
- * The quick check-in: one screen for every problem the person can see, where each row is a stage, an
- * optional ease score and an optional comment. Rows left untouched are skipped. Each row is saved as its
- * own check-in (the same record the detailed form makes), so the owner sees them side by side.
+ * The quick check-in: one screen for every problem the person can see, where each row is a stage, the
+ * numbers for that problem's measures, an optional ease score and an optional comment. Rows left untouched
+ * are skipped. Each row is saved as its own check-in (the same record the detailed form makes).
  */
 export async function submitQuickFollowup(_prev: FormState, formData: FormData): Promise<FormState> {
   const locale = pickLocale(formData.get("locale"));
@@ -1104,17 +1111,8 @@ export async function submitQuickFollowup(_prev: FormState, formData: FormData):
 
   const slug = text(formData, "projectSlug");
   if (!SLUG.test(slug)) return { error: "invalid" };
-  const ids = Array.from(new Set(formData.getAll("ids").filter((v): v is string => typeof v === "string"))).slice(0, 100);
-  const rows = ids.flatMap((id) => {
-    const parsed = quickRowInput.safeParse({
-      milestoneId: id,
-      stage: text(formData, `stage_${id}`),
-      ease: text(formData, `ease_${id}`),
-      comment: text(formData, `comment_${id}`),
-    });
-    return parsed.success ? [parsed.data] : [];
-  });
-  if (rows.length === 0) return { error: "invalid" };
+  const ids = Array.from(new Set(formData.getAll("ids").filter((v): v is string => typeof v === "string"))).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100);
+  if (ids.length === 0) return { error: "invalid" };
 
   const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
   if (!limit.allowed) return { error: "rate" };
@@ -1122,40 +1120,44 @@ export async function submitQuickFollowup(_prev: FormState, formData: FormData):
   const { data: project } = await supabase.from("projects").select("id").eq("slug", slug).maybeSingle();
   if (!project) return { error: "denied" };
   // Only problems this person can see come back; anything else is dropped.
-  const { data: items } = await supabase
-    .from("project_milestones")
-    .select("id,department_id,status")
-    .eq("project_id", project.id)
-    .in("id", rows.map((r) => r.milestoneId));
+  const { data: items } = await supabase.from("project_milestones").select("id,department_id,status,code").eq("project_id", project.id).in("id", ids);
   const visible = new Map((items ?? []).map((i) => [i.id as string, i]));
-  const { data: previous } = await supabase
-    .from("problem_followups")
-    .select("milestone_id,round")
-    .eq("user_id", user.id)
-    .in("milestone_id", rows.map((r) => r.milestoneId));
+
+  const rows = ids.flatMap((id) => {
+    const item = visible.get(id);
+    if (!item || !askAboutProblem(item.status as never)) return [];
+    const parsed = quickRowInput.safeParse({
+      milestoneId: id,
+      stage: text(formData, `stage_${id}`),
+      ease: text(formData, `ease_${id}`),
+      comment: text(formData, `comment_${id}`),
+      measures: reportedFor(decryptLoose(item.code), (name) => text(formData, `${name}_${id}`)),
+    });
+    return parsed.success ? [{ item, row: parsed.data }] : [];
+  });
+  if (rows.length === 0) return { error: "invalid" };
+
+  const { data: previous } = await supabase.from("problem_followups").select("milestone_id,round").eq("user_id", user.id).in("milestone_id", rows.map((r) => r.row.milestoneId));
   const lastRound = new Map<string, number>();
   for (const p of previous ?? []) lastRound.set(p.milestone_id as string, Math.max(lastRound.get(p.milestone_id as string) ?? 0, p.round as number));
 
-  const inserts = rows.flatMap((r) => {
-    const item = visible.get(r.milestoneId);
-    if (!item || !askAboutProblem(item.status as never)) return [];
+  const inserts = rows.map(({ item, row }) => {
     const answers = cleanAnswers({
-      projectSlug: slug, milestoneId: r.milestoneId, stage: r.stage, usage: null, ease: r.ease, hoursSaved: null,
+      projectSlug: slug, milestoneId: row.milestoneId, stage: row.stage, usage: null, ease: row.ease, hoursSaved: null,
       errorsLevel: null, errorsCount: null, satisfaction: null, expectation: null,
-      working: "", friction: "", help: "", blockers: [], note: r.comment,
+      working: "", friction: "", help: "", blockers: [], note: row.comment, measures: row.measures,
     });
-    return [{
+    return {
       project_id: project.id,
-      milestone_id: r.milestoneId,
+      milestone_id: row.milestoneId,
       department_id: item.department_id,
       user_id: user.id,
-      round: (lastRound.get(r.milestoneId) ?? 0) + 1,
+      round: (lastRound.get(row.milestoneId) ?? 0) + 1,
       stage: answers.stage,
       ease: answers.ease,
-      feedback: encryptField(JSON.stringify(answers.texts)),
-    }];
+      feedback: encryptField(storedFeedback(answers)),
+    };
   });
-  if (inserts.length === 0) return { error: "denied" };
   const { error } = await supabase.from("problem_followups").insert(inserts);
   if (error) return { error: classify(error) };
   return { ok: true };

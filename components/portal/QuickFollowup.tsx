@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
 import { FOLLOWUP_STAGES, type FollowupStage } from "@/lib/portal/followup";
+import type { Measure } from "@/lib/portal/measures";
+import { MeasureInputs } from "./MeasureInputs";
 import { Pill } from "./Pills";
 
 export interface QuickItem {
@@ -21,6 +23,8 @@ export interface QuickItem {
   round: number | null;
   /** Stage suggested from the problem's state. */
   suggested: FollowupStage;
+  /** What the diagnosis recorded for this problem. */
+  measures: Measure[];
 }
 
 const pill =
@@ -88,6 +92,7 @@ export function QuickFollowup({ locale, projectSlug, items }: { locale: string; 
                         </label>
                       ))}
                     </div>
+                    {(stage === "using" || stage === "testing") && <MeasureInputs measures={i.measures} suffix={`_${i.id}`} />}
                     {stage && stage !== "not_started" && (
                       <div className="space-y-1.5">
                         <p className="text-xs text-zinc-400">

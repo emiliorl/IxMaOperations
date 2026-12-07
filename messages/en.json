@@ -1494,6 +1494,18 @@
   "commentPlaceholder": "Anything you'd like to tell us? (optional)",
   "commentPlaceholderStart": "What would help you start? (optional)",
   "addDetail": "Add more detail",
-  "errorQuickInvalid": "Choose where you are on at least one problem before sending."
+  "errorQuickInvalid": "Choose where you are on at least one problem before sending.",
+  "measuresTitle": "Against what you told us",
+  "measureStart": "At the start",
+  "measureTarget": "Target",
+  "measureToday": "Today",
+  "measuresHelp": "Give your best estimate for today. Leave blank anything you can't measure yet.",
+  "respMeasures": "Against the diagnosis",
+  "respBaseline": "Start",
+  "respTarget": "Target",
+  "respReported": "Reported",
+  "respReachedOf": "{a} of {b} measures at target",
+  "respPeople": "{n} answers",
+  "respNoMeasures": "No measurable targets defined for this problem."
   }
 }

@@ -38,11 +38,13 @@ export interface StageFields {
   help: boolean;
   blockers: boolean;
   note: boolean;
+  /** The numbers the diagnosis recorded (see measures.ts): what is it today? */
+  measures: boolean;
 }
 
 const NONE: StageFields = {
   usage: false, ease: false, hoursSaved: false, errors: false, satisfaction: false,
-  expectation: false, working: false, friction: false, help: false, blockers: false, note: false,
+  expectation: false, working: false, friction: false, help: false, blockers: false, note: false, measures: false,
 };
 
 /** Problems the follow-up asks about: not ones nobody has started on our side (pending) or that are stuck (blocked). */
@@ -53,9 +55,9 @@ export const askAboutProblem = (status: MilestoneStatus): boolean => !FOLLOWUP_H
 export function fieldsFor(stage: FollowupStage): StageFields {
   switch (stage) {
     case "using":
-      return { ...NONE, usage: true, ease: true, hoursSaved: true, errors: true, satisfaction: true, expectation: true, working: true, friction: true, help: true, note: true };
+      return { ...NONE, usage: true, ease: true, hoursSaved: true, errors: true, satisfaction: true, expectation: true, working: true, friction: true, help: true, note: true, measures: true };
     case "testing":
-      return { ...NONE, usage: true, ease: true, expectation: true, working: true, friction: true, help: true, note: true };
+      return { ...NONE, usage: true, ease: true, expectation: true, working: true, friction: true, help: true, note: true, measures: true };
     case "not_started":
       return { ...NONE, blockers: true, note: true };
   }
@@ -72,6 +74,7 @@ const optionalCount = (max: number, decimals: boolean) =>
     .transform((v) => (v === "" ? null : Number(v.replace(",", "."))))
     .refine((v) => v === null || v <= max);
 const longText = z.string().trim().max(3000);
+const reportedValues = z.record(z.string().max(40), z.number().finite().min(0).max(1_000_000));
 
 export const followupInput = z.object({
   projectSlug: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{0,119}$/),
@@ -89,6 +92,8 @@ export const followupInput = z.object({
   help: longText,
   blockers: z.array(z.enum(BLOCKERS)).max(BLOCKERS.length),
   note: longText,
+  /** measure key -> the value the person reports today (only keys of this problem's measures are kept by the server). */
+  measures: reportedValues,
 });
 export type FollowupInput = z.infer<typeof followupInput>;
 
@@ -98,6 +103,7 @@ export const quickRowInput = z.object({
   stage: z.enum(FOLLOWUP_STAGES),
   ease: optionalScale,
   comment: longText,
+  measures: reportedValues,
 });
 
 /** What is stored for one check-in once the answers that do not belong to its stage are dropped. */
@@ -111,6 +117,8 @@ export interface FollowupAnswers {
   satisfaction: number | null;
   expectation: (typeof EXPECTATIONS)[number] | null;
   texts: { working: string; friction: string; help: string; note: string; blockers: string[] };
+  /** What the person reports for each measure of the problem. */
+  measures: Record<string, number>;
 }
 
 /** Keeps only the answers the person's stage asks for (a stale value from a hidden field never gets stored). */
@@ -132,12 +140,14 @@ export function cleanAnswers(input: FollowupInput): FollowupAnswers {
       note: f.note ? input.note : "",
       blockers: f.blockers ? input.blockers : [],
     },
+    measures: f.measures ? input.measures : {},
   };
 }
 
 /** A check-in with nothing in it says nothing; "not started" counts as an answer by itself. */
 export function hasAnyAnswer(a: FollowupAnswers): boolean {
   if (a.stage === "not_started") return true;
+  if (Object.keys(a.measures).length > 0) return true;
   const t = a.texts;
   return [a.usage, a.ease, a.hoursSaved, a.errorsLevel, a.errorsCount, a.satisfaction, a.expectation].some((v) => v !== null) ||
     [t.working, t.friction, t.help].some((v) => v.length > 0);
@@ -178,3 +188,26 @@ export function teamSaidSection(solution: string | null | undefined): string | n
 
 /** The next round number for a person's check-ins on one problem. */
 export const nextRound = (previousRounds: number[]): number => (previousRounds.length ? Math.max(...previousRounds) + 1 : 1);
+
+/** The stored JSON: the texts and the reported measures together (all of it is encrypted before it is saved). */
+export const storedFeedback = (a: FollowupAnswers): string => JSON.stringify({ ...a.texts, measures: a.measures });
+
+/** The reported measures inside a stored JSON value (the caller filters them against the problem's measures). */
+export function storedMeasures(raw: string | null | undefined): unknown {
+  if (!raw) return {};
+  try {
+    return (JSON.parse(raw) as { measures?: unknown }).measures ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Reads the `m_<key>` fields of a form into reported values, for the measures this problem has. Empty or non-numeric answers are left out. */
+export function readMeasureFields(get: (name: string) => string, keys: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const key of keys) {
+    const raw = get(`m_${key}`).trim().replace(",", ".");
+    if (/^\d{1,6}(\.\d{1,2})?$/.test(raw)) out[key] = Number(raw);
+  }
+  return out;
+}
