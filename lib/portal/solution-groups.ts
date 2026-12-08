@@ -23,7 +23,7 @@ export const SOLUTION_GROUPS: SolutionGroup[] = [
   { id: "concept-assistant", title: "Asistente de concepto y storytelling", codes: ["INT-2", "INT-3"] },
   { id: "meeting-minutes", title: "Actas de reunión con el glosario guatemalteco", codes: ["GP-1", "GP-2", "GP-4"] },
   { id: "signal-agent", title: "Agente de IA que vigila señales y alerta al equipo", codes: ["VE-2", "VE-3"] },
-  { id: "sat-aspel", title: "Descarga de SAT al formato de Aspel, con tipo de cambio y tabla de entidades", codes: ["CT-1", "CT-2", "CT-3"] },
+  { id: "sat-aspel", title: "Automatización contable: SAT a Aspel, tipo de cambio, tabla de entidades y cuenta empresarial", codes: ["CT-1", "CT-2", "CT-3", "CT-4"] },
 ];
 
 export const groupForCode = (code: string | null | undefined): SolutionGroup | undefined => {

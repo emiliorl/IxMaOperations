@@ -17,7 +17,8 @@ describe("solution groups", () => {
 
   it("finds a group by code, ignoring case and spaces", () => {
     expect(groupForCode(" bim-6 ")?.id).toBe("common-code");
-    expect(groupForCode("CT-4")).toBeUndefined();
+    expect(groupForCode("CT-4")?.id).toBe("sat-aspel");
+    expect(groupForCode("CT-5")).toBeUndefined();
     expect(groupForCode(null)).toBeUndefined();
     expect(groupById("nope")).toBeUndefined();
   });
