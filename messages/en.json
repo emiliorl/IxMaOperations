@@ -1506,6 +1506,70 @@
   "respReported": "Reported",
   "respReachedOf": "{a} of {b} measures at target",
   "respPeople": "{n} answers",
-  "respNoMeasures": "No measurable targets defined for this problem."
+  "respNoMeasures": "No measurable targets defined for this problem.",
+  "kind": {
+    "prompts": "Prompts and assistants",
+    "tools": "Recommended tools",
+    "custom": "Built for you (in testing)"
+  },
+  "toolsTitle": {
+    "prompts": "The prompts and assistants",
+    "tools": "The recommended tools",
+    "custom": "The tool we built"
+  },
+  "toolsWorked": {
+    "prompts": "Where did it work well for you?",
+    "tools": "Which tools worked for you?",
+    "custom": ""
+  },
+  "toolsNotWorked": {
+    "prompts": "Where did it not work well?",
+    "tools": "Which ones did you try that didn't work?",
+    "custom": ""
+  },
+  "toolOther": "Another tool you used for this, if any (optional)",
+  "score10": {
+    "prompts": "Out of 10 results, how many do you use almost unchanged?",
+    "custom": "Out of 10 times you used it, how many gave the right result?"
+  },
+  "trust": "Would you rely on it for real work today?",
+  "trustOptions": {
+    "yes": "Yes",
+    "with_review": "Yes, if someone reviews it",
+    "no": "Not yet"
+  },
+  "whyGood": "What helped it work?",
+  "whyBad": "What got in the way?",
+  "whyGoodOptions": {
+    "faster": "It's faster",
+    "more_accurate": "It's more accurate",
+    "easier": "It's easier",
+    "fits_workflow": "It fits how I work",
+    "better_quality": "Better quality",
+    "reliable": "It's reliable",
+    "saves_cost": "It saves cost"
+  },
+  "whyBadOptions": {
+    "slow": "Too slow",
+    "inaccurate": "Wrong results",
+    "hard": "Hard to use",
+    "no_fit": "Doesn't fit my work",
+    "poor_quality": "Poor quality",
+    "unreliable": "Fails or is inconsistent",
+    "costly": "Too costly",
+    "no_access": "I couldn't access it"
+  },
+  "respTools": "Tools and why",
+  "respToolsWorked": "Worked",
+  "respToolsNotWorked": "Didn't work",
+  "respToolsOther": "Others used",
+  "respScore10": "Average out of 10",
+  "groupBadge": "One solution, several problems",
+  "groupIntro": "Tell us about the solution as a whole. If something is different for one problem, add it below.",
+  "groupPerProblem": "By problem (optional)",
+  "groupComment": "anything specific to this problem (optional)",
+  "draftSaved": "Your answers are saved on this device as you type.",
+  "draftClear": "Clear what I wrote",
+  "draftRestored": "We brought back what you had already written."
   }
 }

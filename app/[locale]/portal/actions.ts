@@ -12,7 +12,9 @@ import { alertOwner, notifyTicketPerson } from "@/lib/portal/notify-send";
 import { parseLanguage } from "@/lib/portal/preferences";
 import { DEFAULT_AVAILABILITY } from "@/lib/availability-config";
 import { localDate } from "@/lib/tz";
-import { askAboutProblem, cleanAnswers, followupInput, hasAnyAnswer, nextRound, quickRowInput, readMeasureFields, storedFeedback } from "@/lib/portal/followup";
+import { askAboutProblem, cleanAnswers, followupRowInput, hasAnyAnswer, readMeasureFields, storedFeedback } from "@/lib/portal/followup";
+import { parseGroupScope } from "@/lib/portal/solution-groups";
+import { toolKind, toolOptions } from "@/lib/portal/tools";
 import { measuresFor } from "@/lib/portal/measures";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
@@ -1023,95 +1025,30 @@ export async function updateProblem(_prev: FormState, formData: FormData): Promi
 
 // ---------------------------------------------------------------- follow-up check-ins
 
-/** The numbers a person reported for this problem's measures (see lib/portal/measures.ts); keys of other problems are never read. */
-const reportedFor = (code: string | null | undefined, get: (name: string) => string) =>
-  readMeasureFields(get, measuresFor(code).map((m) => m.key));
-
 /**
- * A person's check-in on one problem: how it is going for them, at whatever stage they are in, and the
- * numbers to compare with the diagnosis. It is saved as a new round (they can answer again later);
- * nothing is edited or deleted. The text and numbers are encrypted like the rest of the portal's
- * content, and row-level security makes sure the problem is one they can see.
+ * The follow-up check-in: one submit for every problem the person answered. Each row is a stage plus what
+ * that stage and that kind of solution asks (see lib/portal/followup.ts), with fields named `<field>_<id>`.
+ * Rows where no stage was picked are skipped; each answered row is saved as its own check-in (a new round,
+ * nothing is edited or deleted). The text, numbers and tool answers are encrypted like the rest of the
+ * portal's content, and row-level security makes sure the problem is one the person can see.
  */
-export async function submitFollowup(_prev: FormState, formData: FormData): Promise<FormState> {
-  const locale = pickLocale(formData.get("locale"));
-  const { supabase, user } = await requireUser(locale);
-
-  const slug = text(formData, "projectSlug");
-  const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
-  if (!limit.allowed) return { error: "rate" };
-
-  const { data: project } = SLUG.test(slug) ? await supabase.from("projects").select("id").eq("slug", slug).maybeSingle() : { data: null };
-  if (!project) return { error: "denied" };
-  const { data: item } = await supabase
-    .from("project_milestones")
-    .select("id,department_id,code")
-    .eq("id", text(formData, "milestoneId"))
-    .eq("project_id", project.id)
-    .maybeSingle();
-  if (!item) return { error: "denied" }; // not on this project, or not visible to this person
-
-  const parsed = followupInput.safeParse({
-    projectSlug: slug,
-    milestoneId: item.id,
-    stage: text(formData, "stage"),
-    usage: text(formData, "usage"),
-    ease: text(formData, "ease"),
-    hoursSaved: text(formData, "hoursSaved"),
-    errorsLevel: text(formData, "errorsLevel"),
-    errorsCount: text(formData, "errorsCount"),
-    satisfaction: text(formData, "satisfaction"),
-    expectation: text(formData, "expectation"),
-    working: text(formData, "working"),
-    friction: text(formData, "friction"),
-    help: text(formData, "help"),
-    blockers: formData.getAll("blockers").filter((v): v is string => typeof v === "string"),
-    note: text(formData, "note"),
-    measures: reportedFor(decryptLoose(item.code), (name) => text(formData, name)),
-  });
-  if (!parsed.success) return { error: "invalid" };
-  const answers = cleanAnswers(parsed.data);
-  if (!hasAnyAnswer(answers)) return { error: "invalid" };
-
-  const { data: previous } = await supabase
-    .from("problem_followups")
-    .select("round")
-    .eq("milestone_id", item.id)
-    .eq("user_id", user.id);
-  const round = nextRound((previous ?? []).map((row) => row.round as number));
-
-  const { error } = await supabase.from("problem_followups").insert({
-    project_id: project.id,
-    milestone_id: item.id,
-    department_id: item.department_id,
-    user_id: user.id,
-    round,
-    stage: answers.stage,
-    usage: answers.usage,
-    ease: answers.ease,
-    hours_saved: answers.hoursSaved,
-    errors_level: answers.errorsLevel,
-    errors_count: answers.errorsCount,
-    satisfaction: answers.satisfaction,
-    expectation: answers.expectation,
-    feedback: encryptField(storedFeedback(answers)),
-  });
-  if (error) return { error: classify(error) };
-  return { ok: true };
-}
-
-/**
- * The quick check-in: one screen for every problem the person can see, where each row is a stage, the
- * numbers for that problem's measures, an optional ease score and an optional comment. Rows left untouched
- * are skipped. Each row is saved as its own check-in (the same record the detailed form makes).
- */
-export async function submitQuickFollowup(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function submitFollowups(_prev: FormState, formData: FormData): Promise<FormState> {
   const locale = pickLocale(formData.get("locale"));
   const { supabase, user } = await requireUser(locale);
 
   const slug = text(formData, "projectSlug");
   if (!SLUG.test(slug)) return { error: "invalid" };
-  const ids = Array.from(new Set(formData.getAll("ids").filter((v): v is string => typeof v === "string"))).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100);
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const strings = (name: string) => formData.getAll(name).filter((v): v is string => typeof v === "string");
+  const singleIds = strings("ids").filter((id) => uuid.test(id));
+  // A card that covers several problems with one solution: shared answers under the group's id, plus a number
+  // and a comment per problem. Only problems that really belong to that group are taken.
+  const groups = Array.from(new Set(strings("groups")))
+    .flatMap((scope) => {
+      const parsed = parseGroupScope(scope);
+      return parsed ? [{ scope, ...parsed, memberIds: strings(`gm_${scope}`).filter((id) => uuid.test(id)).slice(0, 20) }] : [];
+    });
+  const ids = Array.from(new Set([...singleIds, ...groups.flatMap((g) => g.memberIds)])).slice(0, 100);
   if (ids.length === 0) return { error: "invalid" };
 
   const limit = await checkRateLimit("portal-followup", user.id, 20, 3600);
@@ -1120,45 +1057,98 @@ export async function submitQuickFollowup(_prev: FormState, formData: FormData):
   const { data: project } = await supabase.from("projects").select("id").eq("slug", slug).maybeSingle();
   if (!project) return { error: "denied" };
   // Only problems this person can see come back; anything else is dropped.
-  const { data: items } = await supabase.from("project_milestones").select("id,department_id,status,code").eq("project_id", project.id).in("id", ids);
+  const { data: items } = await supabase
+    .from("project_milestones")
+    .select("id,department_id,status,code,delivery")
+    .eq("project_id", project.id)
+    .in("id", ids);
   const visible = new Map((items ?? []).map((i) => [i.id as string, i]));
 
-  const rows = ids.flatMap((id) => {
+  /** Reads one problem's answers. `shared` names the group card they come from (their fields are named after the group). */
+  const read = (id: string, shared: { gid: string; kind: ReturnType<typeof toolKind>; tools: string[] } | null) => {
     const item = visible.get(id);
-    if (!item || !askAboutProblem(item.status as never)) return [];
-    const parsed = quickRowInput.safeParse({
+    if (!item || !askAboutProblem(item.status as never)) return null;
+    const code = decryptLoose(item.code);
+    const delivery = decryptLoose(item.delivery);
+    const scope = shared?.gid ?? id;
+    const get = (name: string) => text(formData, `${name}_${scope}`);
+    const all = (name: string) => strings(`${name}_${scope}`);
+    const memberComment = shared ? text(formData, `comment_${id}`).trim() : "";
+    const parsed = followupRowInput.safeParse({
       milestoneId: id,
-      stage: text(formData, `stage_${id}`),
-      ease: text(formData, `ease_${id}`),
-      comment: text(formData, `comment_${id}`),
-      measures: reportedFor(decryptLoose(item.code), (name) => text(formData, `${name}_${id}`)),
+      stage: get("stage"),
+      usage: get("usage"),
+      ease: get("ease"),
+      hoursSaved: get("hoursSaved"),
+      errorsLevel: get("errorsLevel"),
+      errorsCount: get("errorsCount"),
+      satisfaction: get("satisfaction"),
+      expectation: get("expectation"),
+      working: get("working"),
+      friction: get("friction"),
+      help: get("help"),
+      blockers: all("blockers"),
+      note: [get("note").trim(), memberComment].filter(Boolean).join(" · ").slice(0, 3000),
+      // Numbers are always about one problem, so they are named after it, even inside a group card.
+      measures: readMeasureFields((name) => text(formData, `${name}_${id}`), measuresFor(code).map((m) => m.key)),
+      toolsWorked: all("toolsWorked"),
+      toolsNotWorked: all("toolsNotWorked"),
+      toolOther: get("toolOther"),
+      whyGood: all("whyGood"),
+      whyBad: all("whyBad"),
+      score10: get("score10"),
+      trust: get("trust"),
     });
-    return parsed.success ? [{ item, row: parsed.data }] : [];
-  });
+    if (!parsed.success) return null;
+    const kind = shared?.kind ?? toolKind(delivery);
+    const answers = cleanAnswers(parsed.data, kind, shared?.tools ?? toolOptions(code, delivery));
+    return hasAnyAnswer(answers) ? { item, id, answers, group: shared?.gid ?? null } : null;
+  };
+
+  const rows = [
+    ...singleIds.map((id) => read(id, null)),
+    ...groups.flatMap(({ scope, group, departmentId, memberIds }) => {
+      // Only problems of this group AND of the card's own department: a group never reaches across departments.
+      const members = memberIds.filter((id) => {
+        const m = visible.get(id);
+        return m && group.codes.includes((decryptLoose(m.code) ?? "").trim().toUpperCase()) && (m.department_id ?? null) === departmentId;
+      });
+      if (members.length === 0) return [];
+      // The group's questions follow its first problem, as the card showed them.
+      const first = visible.get(members[0]);
+      const kind = toolKind(decryptLoose(first?.delivery));
+      const tools = Array.from(new Set(members.flatMap((id) => toolOptions(decryptLoose(visible.get(id)?.code), decryptLoose(visible.get(id)?.delivery)))));
+      return members.map((id) => read(id, { gid: scope, kind, tools }));
+    }),
+  ].filter((r): r is NonNullable<typeof r> => r !== null);
   if (rows.length === 0) return { error: "invalid" };
 
-  const { data: previous } = await supabase.from("problem_followups").select("milestone_id,round").eq("user_id", user.id).in("milestone_id", rows.map((r) => r.row.milestoneId));
+  const { data: previous } = await supabase
+    .from("problem_followups")
+    .select("milestone_id,round")
+    .eq("user_id", user.id)
+    .in("milestone_id", rows.map((r) => r.id));
   const lastRound = new Map<string, number>();
   for (const p of previous ?? []) lastRound.set(p.milestone_id as string, Math.max(lastRound.get(p.milestone_id as string) ?? 0, p.round as number));
 
-  const inserts = rows.map(({ item, row }) => {
-    const answers = cleanAnswers({
-      projectSlug: slug, milestoneId: row.milestoneId, stage: row.stage, usage: null, ease: row.ease, hoursSaved: null,
-      errorsLevel: null, errorsCount: null, satisfaction: null, expectation: null,
-      working: "", friction: "", help: "", blockers: [], note: row.comment, measures: row.measures,
-    });
-    return {
+  const { error } = await supabase.from("problem_followups").insert(
+    rows.map(({ item, id, answers, group }) => ({
       project_id: project.id,
-      milestone_id: row.milestoneId,
+      milestone_id: id,
       department_id: item.department_id,
       user_id: user.id,
-      round: (lastRound.get(row.milestoneId) ?? 0) + 1,
+      round: (lastRound.get(id) ?? 0) + 1,
       stage: answers.stage,
+      usage: answers.usage,
       ease: answers.ease,
-      feedback: encryptField(storedFeedback(answers)),
-    };
-  });
-  const { error } = await supabase.from("problem_followups").insert(inserts);
+      hours_saved: answers.hoursSaved,
+      errors_level: answers.errorsLevel,
+      errors_count: answers.errorsCount,
+      satisfaction: answers.satisfaction,
+      expectation: answers.expectation,
+      feedback: encryptField(storedFeedback(answers, group)),
+    }))
+  );
   if (error) return { error: classify(error) };
   return { ok: true };
 }

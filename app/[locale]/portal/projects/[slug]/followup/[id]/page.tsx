@@ -1,21 +1,21 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BackLink } from "@/components/portal/BackLink";
-import { FollowupForm } from "@/components/portal/FollowupForm";
+import { FollowupSheet } from "@/components/portal/FollowupSheet";
 import { Markdown } from "@/components/portal/Markdown";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
-import { defaultStage, nextRound, teamSaidSection } from "@/lib/portal/followup";
+import { askAboutProblem, teamSaidSection } from "@/lib/portal/followup";
 import { listMyFollowups } from "@/lib/portal/followup-queries";
 import { measuresFor } from "@/lib/portal/measures";
 import { getProblem, getProjectShell } from "@/lib/portal/queries";
+import { toolKind, toolOptions } from "@/lib/portal/tools";
 
 /**
- * One problem's check-in. It opens with what the person told us at the start and what we proposed, so
- * the questions can be answered against the original expectation, and starts on the stage that matches
- * the problem's state (the person can change it).
+ * One problem's check-in (a direct link to a single problem). It opens with what the person told us at the
+ * start and what we proposed, so the questions can be answered against the original expectation.
  */
-export default async function FollowupFormPage(props: { params: Promise<{ locale: string; slug: string; id: string }> }) {
+export default async function FollowupProblemPage(props: { params: Promise<{ locale: string; slug: string; id: string }> }) {
   const { locale, slug, id } = await props.params;
   setRequestLocale(locale);
   const { supabase, user, isAdmin } = await requireUser(locale);
@@ -23,16 +23,18 @@ export default async function FollowupFormPage(props: { params: Promise<{ locale
   const project = await getProjectShell(supabase, slug);
   if (!project) notFound();
 
-  const [problem, mine, t] = await Promise.all([
+  const [problem, mine, t, tp] = await Promise.all([
     getProblem(supabase, project.id, id, { asClient: isAdmin }),
     listMyFollowups(supabase, project.id, user.id),
     getTranslations("Followup"),
+    getTranslations("Portal"),
   ]);
-  if (!problem) notFound();
+  if (!problem || !askAboutProblem(problem.status)) notFound();
 
   const said = teamSaidSection(problem.solution);
-  const round = nextRound(mine.filter((f) => f.milestoneId === id).map((f) => f.round));
+  const round = Math.max(0, ...mine.filter((f) => f.milestoneId === id).map((f) => f.round));
   const listHref = `/portal/projects/${slug}/followup`;
+  const folder = project.departments.find((d) => d.id === problem.departmentId)?.name ?? tp("deptProjectWide");
 
   return (
     <div className="py-10 md:py-14">
@@ -53,14 +55,27 @@ export default async function FollowupFormPage(props: { params: Promise<{ locale
           )}
         </div>
 
-        <FollowupForm
+        <FollowupSheet
           locale={locale}
           projectSlug={slug}
-          milestoneId={id}
-          initialStage={defaultStage(problem.status)}
-          round={round}
+          userId={user.id}
+          scope={id}
           backHref={listHref}
-          measures={measuresFor(problem.code)}
+          items={[
+            {
+              id,
+              code: problem.code,
+              title: problem.title,
+              status: problem.status,
+              statusLabel: tp(`milestoneStatus.${problem.status}`),
+              folder,
+              departmentId: problem.departmentId,
+              round: round || null,
+              measures: measuresFor(problem.code),
+              kind: toolKind(problem.delivery),
+              tools: toolOptions(problem.code, problem.delivery),
+            },
+          ]}
         />
       </div>
     </div>

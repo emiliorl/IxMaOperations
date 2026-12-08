@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/portal/BackLink";
-import { QuickFollowup, type QuickItem } from "@/components/portal/QuickFollowup";
+import { FollowupSheet, type SheetItem } from "@/components/portal/FollowupSheet";
 import { buttonVariants } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
-import { askAboutProblem, defaultStage } from "@/lib/portal/followup";
+import { askAboutProblem } from "@/lib/portal/followup";
 import { measuresFor } from "@/lib/portal/measures";
+import { toolKind, toolOptions } from "@/lib/portal/tools";
 import { listMyFollowups } from "@/lib/portal/followup-queries";
 import { getProjectDetail } from "@/lib/portal/queries";
 
@@ -33,7 +34,7 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
 
   // Problems nobody has started or that are blocked are not asked about; hidden ones never reach this list.
   const folderName = new Map(project.departments.map((d) => [d.id, d.name]));
-  const items: QuickItem[] = project.milestones
+  const items: SheetItem[] = project.milestones
     .filter((m) => askAboutProblem(m.status))
     .map((m) => ({
       id: m.id,
@@ -42,9 +43,11 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
       status: m.status,
       statusLabel: tp(`milestoneStatus.${m.status}`),
       folder: m.departmentId ? (folderName.get(m.departmentId) ?? "—") : tp("deptProjectWide"),
+      departmentId: m.departmentId,
       round: rounds.get(m.id) ?? null,
-      suggested: defaultStage(m.status),
       measures: measuresFor(m.code),
+      kind: toolKind(m.delivery),
+      tools: toolOptions(m.code, m.delivery),
     }));
 
   return (
@@ -61,7 +64,7 @@ export default async function FollowupListPage(props: { params: Promise<{ locale
           </Link>
         )}
 
-        {items.length === 0 ? <p className="text-sm text-zinc-400">{t("listEmpty")}</p> : <QuickFollowup locale={locale} projectSlug={slug} items={items} />}
+        {items.length === 0 ? <p className="text-sm text-zinc-400">{t("listEmpty")}</p> : <FollowupSheet locale={locale} projectSlug={slug} userId={user.id} scope="all" items={items} />}
       </div>
     </div>
   );

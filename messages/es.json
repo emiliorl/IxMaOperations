@@ -1506,6 +1506,70 @@
   "respReported": "Reportado",
   "respReachedOf": "{a} de {b} metas alcanzadas",
   "respPeople": "{n} respuestas",
-  "respNoMeasures": "No hay metas medibles definidas para este problema."
+  "respNoMeasures": "No hay metas medibles definidas para este problema.",
+  "kind": {
+    "prompts": "Prompts y asistentes",
+    "tools": "Herramientas recomendadas",
+    "custom": "Hecho para ti (en prueba)"
+  },
+  "toolsTitle": {
+    "prompts": "Los prompts y asistentes",
+    "tools": "Las herramientas recomendadas",
+    "custom": "La herramienta que construimos"
+  },
+  "toolsWorked": {
+    "prompts": "¿Dónde te funcionó bien?",
+    "tools": "¿Cuáles herramientas te funcionaron?",
+    "custom": ""
+  },
+  "toolsNotWorked": {
+    "prompts": "¿Dónde no te funcionó bien?",
+    "tools": "¿Cuáles probaste y no te funcionaron?",
+    "custom": ""
+  },
+  "toolOther": "Otra herramienta que hayas usado para esto (opcional)",
+  "score10": {
+    "prompts": "De cada 10 resultados, ¿cuántos usas casi sin cambios?",
+    "custom": "De cada 10 veces que la usaste, ¿cuántas dio el resultado correcto?"
+  },
+  "trust": "¿Confiarías en usarla hoy en tu trabajo real?",
+  "trustOptions": {
+    "yes": "Sí",
+    "with_review": "Sí, si alguien la revisa",
+    "no": "Todavía no"
+  },
+  "whyGood": "¿Qué ayudó a que funcionara?",
+  "whyBad": "¿Qué lo estorbó?",
+  "whyGoodOptions": {
+    "faster": "Es más rápida",
+    "more_accurate": "Es más precisa",
+    "easier": "Es más fácil",
+    "fits_workflow": "Encaja con mi forma de trabajar",
+    "better_quality": "Mejor calidad",
+    "reliable": "Es confiable",
+    "saves_cost": "Ahorra costo"
+  },
+  "whyBadOptions": {
+    "slow": "Muy lenta",
+    "inaccurate": "Resultados incorrectos",
+    "hard": "Difícil de usar",
+    "no_fit": "No encaja con mi trabajo",
+    "poor_quality": "Mala calidad",
+    "unreliable": "Falla o es inconsistente",
+    "costly": "Muy costosa",
+    "no_access": "No pude acceder"
+  },
+  "respTools": "Herramientas y por qué",
+  "respToolsWorked": "Funcionaron",
+  "respToolsNotWorked": "No funcionaron",
+  "respToolsOther": "Otras usadas",
+  "respScore10": "Promedio sobre 10",
+  "groupBadge": "Una solución, varios problemas",
+  "groupIntro": "Cuéntanos de la solución en general. Si algo es distinto en un problema, agrégalo abajo.",
+  "groupPerProblem": "Por problema (opcional)",
+  "groupComment": "algo específico de este problema (opcional)",
+  "draftSaved": "Tus respuestas se guardan en este dispositivo mientras escribes.",
+  "draftClear": "Borrar lo que escribí",
+  "draftRestored": "Recuperamos lo que ya habías escrito."
   }
 }

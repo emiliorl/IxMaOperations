@@ -66,6 +66,20 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
             const current = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
             return { d, current, n: values.length, prog: current === null ? null : progress(d, current), ok: current === null ? null : reached(d, current) };
           });
+          // Which tools worked or did not, what helped or got in the way, and the "out of 10" scores.
+          const count = (lists: string[][]) => {
+            const c = new Map<string, number>();
+            for (const l of lists) for (const x of l) c.set(x, (c.get(x) ?? 0) + 1);
+            return Array.from(c.entries()).sort((a, b) => b[1] - a[1]);
+          };
+          const worked = count(list.map((r) => r.tools.worked));
+          const notWorked = count(list.map((r) => r.tools.notWorked));
+          const others = list.map((r) => r.tools.other).filter(Boolean);
+          const whyGood = count(list.map((r) => r.tools.whyGood));
+          const whyBad = count(list.map((r) => r.tools.whyBad));
+          const scores = list.map((r) => r.tools.score10).filter((v): v is number => v !== null);
+          const trusts = count(list.map((r) => (r.tools.trust ? [r.tools.trust] : [])));
+          const hasTools = worked.length + notWorked.length + others.length + whyGood.length + whyBad.length + scores.length + trusts.length > 0;
           const withData = measureRows.filter((r) => r.current !== null);
           return (
             <section key={m.id} className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-5">
@@ -115,6 +129,18 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
                       ))}
                     </div>
                   )}
+                  {hasTools && (
+                    <div className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3 text-xs text-zinc-300">
+                      <p className="font-mono uppercase tracking-wider text-zinc-500">{t("respTools")}</p>
+                      {worked.length > 0 && <p><span className="text-emerald-400">{t("respToolsWorked")}:</span> {worked.map(([k, c]) => `${k} (${c})`).join("; ")}</p>}
+                      {notWorked.length > 0 && <p><span className="text-amber-300">{t("respToolsNotWorked")}:</span> {notWorked.map(([k, c]) => `${k} (${c})`).join("; ")}</p>}
+                      {others.length > 0 && <p><span className="text-zinc-500">{t("respToolsOther")}:</span> {others.join("; ")}</p>}
+                      {whyGood.length > 0 && <p><span className="text-zinc-500">{t("whyGood")}</span> {whyGood.map(([k, c]) => `${t(`whyGoodOptions.${k}` as "whyGoodOptions.faster")} (${c})`).join("; ")}</p>}
+                      {whyBad.length > 0 && <p><span className="text-zinc-500">{t("whyBad")}</span> {whyBad.map(([k, c]) => `${t(`whyBadOptions.${k}` as "whyBadOptions.slow")} (${c})`).join("; ")}</p>}
+                      {scores.length > 0 && <p><span className="text-zinc-500">{t("respScore10")}:</span> {(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)}/10 ({scores.length})</p>}
+                      {trusts.length > 0 && <p><span className="text-zinc-500">{t("trust")}</span> {trusts.map(([k, c]) => `${t(`trustOptions.${k}` as "trustOptions.yes")} (${c})`).join("; ")}</p>}
+                    </div>
+                  )}
                   {blockers.size > 0 && (
                     <p className="text-xs text-zinc-400">
                       {t("respBlockers")}:{" "}
@@ -130,6 +156,8 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
                         <p className="text-xs text-zinc-400">
                           {[
                             r.usage && t(`usageOptions.${r.usage}`),
+                            r.tools.worked.length > 0 && `${t("respToolsWorked")}: ${r.tools.worked.join(", ")}`,
+                            r.tools.notWorked.length > 0 && `${t("respToolsNotWorked")}: ${r.tools.notWorked.join(", ")}`,
                             r.ease !== null && t("respAvgEase", { v: r.ease }),
                             r.satisfaction !== null && t("respAvgSat", { v: r.satisfaction }),
                             r.hoursSaved !== null && t("respHours", { v: r.hoursSaved }),
