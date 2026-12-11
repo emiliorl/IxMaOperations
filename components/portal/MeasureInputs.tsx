@@ -23,7 +23,7 @@ export function MeasureInputs({ measures, suffix = "" }: { measures: Measure[]; 
               {m.label}
             </label>
             <p className="text-[11px] leading-relaxed text-zinc-500">
-              {t("measureStart")}: {m.baselineText} · {t("measureTarget")}: {m.targetText}
+              {t("measureStart")}: {m.baselineText}
             </p>
             <div className="flex items-center gap-2">
               <Input id={id} name={`m_${m.key}${suffix}`} inputMode="decimal" maxLength={9} className="w-28" placeholder={t("measureToday")} />
