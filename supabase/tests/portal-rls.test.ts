@@ -145,6 +145,7 @@ beforeAll(async () => {
   await db.exec(sql("20261029001900_admin_two_step.sql"));
   await db.exec(sql("20261029002000_project_files.sql"));
   await db.exec(sql("20261029002100_waiting_status.sql"));
+  await db.exec(sql("20261029002400_needs_info_status.sql"));
 
   // Seed as the superuser (bypasses RLS), like the owner's admin script does.
   await db.exec(`
@@ -1182,6 +1183,30 @@ describe("a closed ticket takes no more messages", () => {
     await setStatus(T_FIN, "closed");
     await as({ id: U.admin, admin: true });
     expect(await comment(U.admin, T_FIN)).toBeNull();
+  });
+});
+
+describe("a ticket waiting for the person's answer (needs_info)", () => {
+  const statusOf = async (ticket: string) => (await rows<{ status: string }>(`select status from public.tickets where id = '${ticket}'`))[0]?.status;
+  const ask = async () => {
+    await as({ id: U.admin, admin: true });
+    await db.exec(`update public.tickets set status = 'needs_info' where id = '${T_FIN}'`);
+  };
+  const comment = (who: string, internal = false) =>
+    rejection(`insert into public.ticket_comments (ticket_id, author_id, message, is_internal) values ('${T_FIN}', '${who}', 'answer', ${internal})`);
+
+  it("the person's reply sends it back to open", async () => {
+    await ask();
+    await as({ id: U.leadFin });
+    expect(await comment(U.leadFin)).toBeNull();
+    expect(await statusOf(T_FIN)).toBe("open");
+  });
+
+  it("the owner's own comments and notes leave it waiting", async () => {
+    await ask();
+    expect(await comment(U.admin)).toBeNull();
+    expect(await comment(U.admin, true)).toBeNull();
+    expect(await statusOf(T_FIN)).toBe("needs_info");
   });
 });
 

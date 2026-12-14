@@ -406,7 +406,7 @@ export async function reopenTicket(_prev: FormState, formData: FormData): Promis
     .eq("id", input.ticketId)
     .maybeSingle();
   if (!ticket) return { error: "denied" };
-  if (ticket.status === "open" || ticket.status === "in_progress") return { error: "invalid" };
+  if (ticket.status === "open" || ticket.status === "in_progress" || ticket.status === "needs_info") return { error: "invalid" };
 
   const { data: reopened, error: reopenError } = await supabase.rpc("reopen_ticket", { p_ticket: input.ticketId });
   if (reopenError) return { error: "generic" };
@@ -536,6 +536,9 @@ export async function updateTicketStatus(_prev: FormState, formData: FormData): 
   // "Fixed — please check": the one status change the person has to act on, so they get an email (once, not on a re-save).
   if (parsed.data.status === "needs_review" && before?.status !== "needs_review") {
     await notifyTicketPerson({ ticketId: parsed.data.ticketId, kind: "fix_ready", actorId: user.id });
+  }
+  if (parsed.data.status === "needs_info" && before?.status !== "needs_info") {
+    await notifyTicketPerson({ ticketId: parsed.data.ticketId, kind: "needs_info", actorId: user.id });
   }
   return { ok: true };
 }

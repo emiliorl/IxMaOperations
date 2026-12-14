@@ -25,6 +25,7 @@ export async function TicketList({
   problemCodes,
   showFolder = true,
   timeZone,
+  ownerView = false,
 }: {
   tickets: TicketSummary[];
   locale: string;
@@ -34,6 +35,8 @@ export async function TicketList({
   showFolder?: boolean;
   /** The person's own time zone, so a date is the day they see it on. */
   timeZone?: string;
+  /** The owner reads statuses from their side ("Waiting on client"), everyone else from theirs. */
+  ownerView?: boolean;
 }) {
   const t = await getTranslations("Portal");
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone });
@@ -42,7 +45,7 @@ export async function TicketList({
     <ul className="divide-y divide-zinc-800/80">
       {tickets.map((ticket) => {
         const active = isActiveTicket(ticket.status);
-        const waiting = ticket.status === "needs_review";
+        const waiting = ticket.status === "needs_review" || ticket.status === "needs_info";
         const problem = ticket.milestoneId ? problemCodes?.get(ticket.milestoneId) : undefined;
         return (
           <li key={ticket.id}>
@@ -69,7 +72,7 @@ export async function TicketList({
                 {problem && <span className="font-mono text-[11px] text-zinc-400">{problem}</span>}
                 {showFolder && <span className="font-mono text-[11px] text-zinc-500">{folderLabel(ticket.departmentId)}</span>}
                 <Pill kind="priority" value={ticket.priority} label={t(`priority.${ticket.priority}`)} />
-                <Pill kind="ticketStatus" value={ticket.status} label={t(`ticketStatus.${ticket.status}`)} />
+                <Pill kind="ticketStatus" value={ticket.status} label={t(`${ownerView ? "ticketStatusOwner" : "ticketStatus"}.${ticket.status}`)} />
                 <span className="font-mono text-[11px] text-zinc-500 sm:w-28 sm:text-right" title={t("ticketUpdated")}>
                   {dateFmt.format(Date.parse(ticket.updatedAt))}
                 </span>

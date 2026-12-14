@@ -9,7 +9,7 @@ export const PROBLEM_PRIORITIES = ["high", "medium", "low"] as const;
 export type ProblemPriority = (typeof PROBLEM_PRIORITIES)[number];
 
 /** Tickets that still need attention (everything except resolved / closed). */
-export const ACTIVE_TICKET_STATUSES = ["open", "in_progress", "needs_review"] as const;
+export const ACTIVE_TICKET_STATUSES = ["open", "in_progress", "needs_review", "needs_info"] as const;
 export const isActiveTicket = (status: string): boolean => (ACTIVE_TICKET_STATUSES as readonly string[]).includes(status);
 
 export function ticketCountsByProblem(

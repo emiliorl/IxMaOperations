@@ -103,7 +103,7 @@ function describe(events: DigestEvent[]): string {
   const comments = events.filter((e) => e.kind === "comment_added").length;
   if (comments > 0) parts.push(`${comments} comment${comments === 1 ? "" : "s"}`);
   if (events.some((e) => e.kind === "ticket_status" && e.toStatus === "closed")) parts.push("confirmed fixed and closed");
-  if (events.some((e) => e.kind === "ticket_status" && e.toStatus === "open")) parts.push("sent back (still broken)");
+  if (events.some((e) => e.kind === "ticket_status" && e.toStatus === "open" && e.fromStatus !== "needs_info")) parts.push("sent back (still broken)");
   return parts.join(", ");
 }
 
@@ -142,7 +142,7 @@ export function buildOwnerDigest(events: DigestEvent[], siteUrl: string): { subj
 
 // ----------------------------------------------------------------------- clients
 
-export type ClientEmailKind = "fix_ready" | "owner_replied";
+export type ClientEmailKind = "fix_ready" | "owner_replied" | "needs_info";
 
 /**
  * The email a person gets about THEIR ticket, in the language they chose in
@@ -165,7 +165,9 @@ export function clientEmail(
           "",
           `Marcamos tu ticket ${ref} como corregido. Por favor pruébalo: si funciona, ciérralo; si no, cuéntanos qué ves y se reabre este mismo ticket.`,
         ]
-      : ["Hola,", "", `Respondimos en tu ticket ${ref}. Ábrelo para leer la respuesta.`];
+      : kind === "needs_info"
+        ? ["Hola,", "", `Necesitamos tu respuesta en el ticket ${ref}. Ábrelo y contesta ahí mismo.`]
+        : ["Hola,", "", `Respondimos en tu ticket ${ref}. Ábrelo para leer la respuesta.`];
   const en =
     kind === "fix_ready"
       ? [
@@ -173,10 +175,20 @@ export function clientEmail(
           "",
           `We marked your ticket ${ref} as fixed. Please try it: if it works, close it; if not, tell us what you see and this same ticket reopens.`,
         ]
-      : ["Hi,", "", `We replied on your ticket ${ref}. Open it to read the reply.`];
+      : kind === "needs_info"
+        ? ["Hi,", "", `We need your reply on ticket ${ref}. Open it and answer there.`]
+        : ["Hi,", "", `We replied on your ticket ${ref}. Open it to read the reply.`];
 
-  const subjectEs = kind === "fix_ready" ? `Tu ticket #${ticket.number} está listo para revisar` : `Respondimos en tu ticket #${ticket.number}`;
-  const subjectEn = kind === "fix_ready" ? `Ticket #${ticket.number} is ready for your review` : `We replied on ticket #${ticket.number}`;
+  const subjectEs = {
+    fix_ready: `Tu ticket #${ticket.number} está listo para revisar`,
+    owner_replied: `Respondimos en tu ticket #${ticket.number}`,
+    needs_info: `Necesitamos tu respuesta en el ticket #${ticket.number}`,
+  }[kind];
+  const subjectEn = {
+    fix_ready: `Ticket #${ticket.number} is ready for your review`,
+    owner_replied: `We replied on ticket #${ticket.number}`,
+    needs_info: `We need your reply on ticket #${ticket.number}`,
+  }[kind];
   const footerEs = "Responde desde el portal, no por correo. Puedes cambiar estos avisos en Configuración (menú de tu cuenta).";
   const footerEn = "Please reply from the portal, not by email. You can change these emails in Settings (your account menu).";
   const spanish = [...es, "", `Abrir el ticket: ${ticket.url}`];

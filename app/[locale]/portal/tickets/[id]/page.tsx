@@ -72,7 +72,7 @@ export default async function TicketPage(props: {
             <p className="font-mono text-xs text-zinc-500">#{ticket.number}</p>
             <h1 className="break-words text-2xl sm:text-3xl font-semibold text-white tracking-tight">{ticket.title}</h1>
             <div className="flex flex-wrap items-center gap-2">
-              <Pill kind="ticketStatus" value={ticket.status} label={t(`ticketStatus.${ticket.status}`)} />
+              <Pill kind="ticketStatus" value={ticket.status} label={t(`${isAdmin ? "ticketStatusOwner" : "ticketStatus"}.${ticket.status}`)} />
               <Pill kind="priority" value={ticket.priority} label={t(`priority.${ticket.priority}`)} />
               <span className="font-mono text-[11px] text-zinc-500">{t(`category.${ticket.category}`)}</span>
             </div>
@@ -86,6 +86,18 @@ export default async function TicketPage(props: {
               </p>
             )}
           </header>
+
+          {/* Whose move it is, in words. A fix to check has its own, fuller box below. */}
+          {!isAdmin && mayComment && (ticket.status === "open" || ticket.status === "in_progress" || ticket.status === "needs_info") && (
+            <p
+              className={cn(
+                "rounded-lg border px-5 py-3.5 text-sm",
+                ticket.status === "needs_info" ? "border-amber-500/40 bg-amber-500/[0.04] text-amber-200" : "border-zinc-800/80 bg-zinc-900/30 text-zinc-300"
+              )}
+            >
+              {t(ticket.status === "needs_info" ? "hintNeedsInfo" : ticket.status === "open" ? "hintOpen" : "hintInProgress")}
+            </p>
+          )}
 
           {/* A way to reach the owner from here, and when they will be at the office. (The owner doesn't need it on their own tickets.) */}
           {!isAdmin && (
@@ -146,7 +158,7 @@ export default async function TicketPage(props: {
                     <span>
                       {t("historyStatus", {
                         who: event.byOwner ? t("logOwner") : (event.actorName ?? t("logSomeone")),
-                        status: t(`ticketStatus.${event.toStatus ?? "open"}`),
+                        status: t(`ticketStatusLog.${event.toStatus ?? "open"}`),
                       })}
                     </span>
                     <span className="font-mono text-[11px] text-zinc-500">{stamp.format(Date.parse(event.createdAt))}</span>
@@ -223,7 +235,7 @@ export default async function TicketPage(props: {
                   action={updateTicketStatus}
                   hidden={{ locale, ticketId: ticket.id }}
                   current={ticket.status}
-                  options={TICKET_STATUSES.map((status) => ({ value: status, label: t(`ticketStatus.${status}`) }))}
+                  options={TICKET_STATUSES.map((status) => ({ value: status, label: t(`ticketStatusOwner.${status}`) }))}
                   ariaLabel={t("statusLabel")}
                 />
               </div>

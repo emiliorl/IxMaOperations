@@ -88,7 +88,7 @@ export function ProblemEditor({
             >
               {MILESTONE_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {t(`milestoneStatus.${s}`)}
+                  {t(`milestoneStatusOwner.${s}`)}
                 </option>
               ))}
             </select>

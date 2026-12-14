@@ -53,7 +53,7 @@ export async function PlanCards({ locale, slug, isAdmin, items }: { locale: stri
                   <div className="mt-2 inline-flex items-center gap-1.5 rounded border border-amber-900/60 bg-amber-950/40 px-2 py-0.5 text-xs text-amber-300">
                     <Clock className="h-3 w-3 shrink-0 text-amber-400" />
                     <span>
-                      <strong className="font-semibold text-amber-200">{t("waitingForLabel")}:</strong> {m.waitingFor}
+                      <strong className="font-semibold text-amber-200">{t(isAdmin ? "waitingForLabelOwner" : "waitingForLabel")}:</strong> {m.waitingFor}
                     </span>
                   </div>
                 )}
@@ -68,7 +68,7 @@ export async function PlanCards({ locale, slug, isAdmin, items }: { locale: stri
                     hidden={{ locale, milestoneId: m.id }}
                     current={m.status as (typeof MILESTONE_STATUSES)[number]}
                     currentWaitingFor={m.waitingFor}
-                    options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatus.${status}`) }))}
+                    options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatusOwner.${status}`) }))}
                     ariaLabel={t("statusLabel")}
                   />
                 </div>

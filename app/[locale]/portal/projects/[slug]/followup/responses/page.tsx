@@ -86,7 +86,7 @@ export default async function FollowupResponsesPage(props: { params: Promise<{ l
               <div className="space-y-1">
                 <p className="text-xs text-zinc-400">
                   {m.code && <span className="mr-2 font-mono">{m.code}</span>}
-                  {tp(`milestoneStatus.${m.status}`)}
+                  {tp(`milestoneStatusOwner.${m.status}`)}
                 </p>
                 <h2 className="text-base font-semibold text-white">{m.title}</h2>
               </div>

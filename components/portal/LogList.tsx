@@ -39,9 +39,9 @@ export async function LogList({
       case "ticket_opened":
         return t("logTicketOpened", { who, ...ticket });
       case "ticket_status":
-        return t("logTicketStatus", { who, ...ticket, status: t(`ticketStatus.${e.toStatus ?? "open"}`) });
+        return t("logTicketStatus", { who, ...ticket, status: t(`ticketStatusLog.${e.toStatus ?? "open"}`) });
       case "plan_status":
-        return t("logPlanStatus", { who, item, status: t(`milestoneStatus.${e.toStatus ?? "pending"}`) });
+        return t("logPlanStatus", { who, item, status: t(`milestoneStatusLog.${e.toStatus ?? "pending"}`) });
       default:
         return t("logComment", { who, ...ticket });
     }

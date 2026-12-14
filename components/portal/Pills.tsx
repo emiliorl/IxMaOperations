@@ -6,6 +6,7 @@ const TICKET_STATUS: Record<string, Variant> = {
   open: "default",
   in_progress: "secondary",
   needs_review: "active",
+  needs_info: "warning",
   resolved: "active",
   closed: "outline",
 };

@@ -8,7 +8,7 @@ import { isActiveTicket } from "./plan";
 
 /**
  * "open"   the owner still has work to do (open, in progress)
- * "review" the owner says it's fixed and is waiting for the person to check
+ * "review" waiting on the person: a fix to check, or a question to answer
  * "solved" resolved or closed
  */
 export const TICKET_FILTERS = ["all", "open", "review", "solved"] as const;
@@ -16,7 +16,7 @@ export type TicketFilter = (typeof TICKET_FILTERS)[number];
 export type TicketBucket = Exclude<TicketFilter, "all">;
 
 export function ticketBucket(status: string): TicketBucket {
-  if (status === "needs_review") return "review";
+  if (status === "needs_review" || status === "needs_info") return "review";
   return isActiveTicket(status) ? "open" : "solved";
 }
 

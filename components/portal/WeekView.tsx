@@ -153,7 +153,7 @@ export async function WeekView({ week, locale, timeZone }: { week: WeekData; loc
                     </span>
                     <span className="block text-[11px] text-zinc-500">
                       {ticket.projectName}
-                      {ticket.areaName && ` · ${ticket.areaName}`} · {t(`ticketStatus.${ticket.status}`)} · {t("weekDaysAgo", { n: ticket.ageDays })}
+                      {ticket.areaName && ` · ${ticket.areaName}`} · {t(`ticketStatusOwner.${ticket.status}`)} · {t("weekDaysAgo", { n: ticket.ageDays })}
                     </span>
                   </Link>
                 </li>

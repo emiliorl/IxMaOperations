@@ -73,7 +73,8 @@ export async function notifyTicketPerson(input: { ticketId: string; kind: Client
     if (!person || !address) return;
     if (!wantsEmail(input.kind, notificationPreferencesFrom(person))) return;
 
-    if (input.kind === "owner_replied") {
+    // A question is usually a reply followed by the status change: if the reply was just emailed, don't email twice.
+    if (input.kind === "owner_replied" || input.kind === "needs_info") {
       const since = new Date(Date.now() - REPLY_BURST_MINUTES * 60_000).toISOString();
       const { count } = await db
         .from("ticket_comments")
@@ -82,7 +83,8 @@ export async function notifyTicketPerson(input: { ticketId: string; kind: Client
         .eq("is_internal", false)
         .neq("author_id", ticket.created_by)
         .gte("created_at", since);
-      if (!shouldEmailAboutReply(count ?? 1)) return;
+      const justReplied = count ?? (input.kind === "owner_replied" ? 1 : 0);
+      if (input.kind === "needs_info" ? justReplied > 0 : !shouldEmailAboutReply(justReplied)) return;
     }
 
     const project = Array.isArray(ticket.projects) ? ticket.projects[0] : ticket.projects;
@@ -110,14 +112,20 @@ export async function notifyTicketPerson(input: { ticketId: string; kind: Client
     const html = buildBrandedEmailHtml({
       title: input.kind === "fix_ready"
         ? (isEs ? "Ticket listo para tu revisión" : "Ticket ready for review")
-        : (isEs ? "Nueva respuesta en tu ticket" : "New reply on your ticket"),
+        : input.kind === "needs_info"
+          ? (isEs ? "Necesitamos tu respuesta" : "We need your reply")
+          : (isEs ? "Nueva respuesta en tu ticket" : "New reply on your ticket"),
       badge: `${projectName ? `${projectName} // ` : ""}TICKET #${ticket.ticket_number}`,
       greeting,
       intro: input.kind === "fix_ready"
         ? (isEs
             ? `Marcamos el ticket ${ref} como corregido. Por favor pruébalo en tu entorno: si funciona, puedes cerrarlo; si no, cuéntanos en los comentarios y se reabre de inmediato.`
             : `We marked ticket ${ref} as fixed. Please test it: if it works, close it; if not, comment with what you see and the ticket reopens.`)
-        : (isEs
+        : input.kind === "needs_info"
+          ? (isEs
+              ? `Necesitamos tu respuesta en el ticket ${ref}. Abre el portal y contesta ahí mismo.`
+              : `We need your reply on ticket ${ref}. Open the portal and answer there.`)
+          : (isEs
             ? `Hay una nueva respuesta en tu ticket ${ref}. Abre el portal para leer los detalles o adjuntar archivos.`
             : `There is a new reply on ticket ${ref}. Open the portal to view details or attach files.`),
       action: {

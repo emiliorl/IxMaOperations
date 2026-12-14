@@ -5,7 +5,7 @@
  */
 export const PROJECT_STATUSES = ["discovery", "in_progress", "review", "completed", "maintenance"] as const;
 export const MILESTONE_STATUSES = ["pending", "in_progress", "waiting", "completed", "blocked"] as const;
-export const TICKET_STATUSES = ["open", "in_progress", "needs_review", "resolved", "closed"] as const;
+export const TICKET_STATUSES = ["open", "in_progress", "needs_review", "needs_info", "resolved", "closed"] as const;
 export const TICKET_CATEGORIES = ["bug", "feature", "scope_change", "question", "access"] as const;
 export const TICKET_PRIORITIES = ["low", "medium", "high", "critical"] as const;
 export const TICKET_ENVIRONMENTS = ["staging", "production", "local", "n/a"] as const;

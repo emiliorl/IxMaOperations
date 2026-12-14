@@ -92,7 +92,7 @@ export default async function ProblemPage(props: {
                 hidden={{ locale, milestoneId: id }}
                 current={problem.status}
                 currentWaitingFor={problem.waitingFor}
-                options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatus.${status}`) }))}
+                options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatusOwner.${status}`) }))}
                 ariaLabel={t("statusLabel")}
               />
             ) : (
@@ -106,7 +106,7 @@ export default async function ProblemPage(props: {
             <div className="flex items-start gap-2.5 rounded-lg border border-amber-900/60 bg-amber-950/40 p-3.5 text-xs text-amber-200 sm:text-sm">
               <Clock className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
               <div>
-                <strong className="font-semibold text-amber-200">{t("waitingForLabel")}:</strong>{" "}
+                <strong className="font-semibold text-amber-200">{t(isAdmin && !asClient ? "waitingForLabelOwner" : "waitingForLabel")}:</strong>{" "}
                 <span className="text-amber-300/90">{problem.waitingFor || t("waitingBannerDefault")}</span>
               </div>
             </div>
@@ -218,7 +218,7 @@ export default async function ProblemPage(props: {
           {problem.tickets.length === 0 ? (
             <p className="p-5 sm:p-6 text-sm text-zinc-500">{t("noProblemTickets")}</p>
           ) : (
-            <TicketList tickets={sortTickets(problem.tickets, "activity")} locale={locale} folderLabel={folderLabel} showFolder={false} timeZone={timeZone} />
+            <TicketList tickets={sortTickets(problem.tickets, "activity")} locale={locale} folderLabel={folderLabel} showFolder={false} timeZone={timeZone} ownerView={isAdmin && !asClient} />
           )}
         </section>
 

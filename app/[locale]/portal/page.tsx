@@ -56,7 +56,7 @@ export default async function PortalHomePage(props: { params: Promise<{ locale: 
                       {project.open > 0 && <span className="text-amber-400">{t("ticketsOpenCount", { count: project.open })}</span>}
                       {project.review > 0 && (
                         <span className="text-emerald-400">
-                          {project.review} · {t("ticketFilterReview")}
+                          {project.review} · {t(isAdmin ? "ticketFilterReviewOwner" : "ticketFilterReview")}
                         </span>
                       )}
                     </div>

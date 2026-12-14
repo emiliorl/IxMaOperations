@@ -9,7 +9,7 @@ import { addDays, localDate, weekdayOf, zonedTimeToUtc } from "@/lib/tz";
  *   progress  a plan item's status changed (the project moved forward, or back)
  *   opened    a ticket was opened
  *   solved    a ticket was marked resolved or closed
- *   review    a ticket was marked fixed and is waiting for the person to check it
+ *   review    a ticket is waiting on the person (a fix to check, or a question to answer)
  *   activity  everything else (a ticket moving to "in progress", a new comment)
  */
 export type LogCategory = "progress" | "opened" | "solved" | "review" | "activity";
@@ -39,7 +39,7 @@ export function categoryOf(event: Pick<LogEvent, "kind" | "toStatus">): LogCateg
     case "ticket_opened":
       return "opened";
     case "ticket_status":
-      if (event.toStatus === "needs_review") return "review";
+      if (event.toStatus === "needs_review" || event.toStatus === "needs_info") return "review";
       return event.toStatus && SOLVED_STATUSES.has(event.toStatus) ? "solved" : "activity";
     default:
       return "activity";

@@ -99,7 +99,7 @@ export async function loadWeek(supabase: SupabaseClient, now: number, timeZone: 
     supabase.from("projects").select("id,name,slug"),
     supabase.from("departments").select("id,name"),
     supabase.from("tickets").select("id,ticket_number,title,status,priority,project_id,department_id,created_at").in("status", ["open", "in_progress"]).limit(500),
-    supabase.from("tickets").select("project_id").eq("status", "needs_review").limit(500),
+    supabase.from("tickets").select("project_id").in("status", ["needs_review", "needs_info"]).limit(500),
     supabase
       .from("project_milestones")
       .select("id,code,title,due_date,project_id")

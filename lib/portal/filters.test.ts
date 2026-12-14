@@ -388,3 +388,9 @@ describe("plan status breakdown", () => {
     ]);
   });
 });
+
+describe("a ticket waiting for an answer", () => {
+  it("counts as waiting on the person, not as the owner's open work", () => {
+    expect(ticketBucket("needs_info")).toBe("review");
+  });
+});

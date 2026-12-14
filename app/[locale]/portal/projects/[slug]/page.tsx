@@ -92,6 +92,11 @@ export default async function ProjectPage(props: {
   const { supabase, user, isAdmin } = await requireUser(locale);
   // Owner preview: the plan exactly as clients see it, with the hidden problems left out.
   const asClient = isAdmin && viewParam === "clients";
+  // Statuses are worded from the reader's side; the client preview reads like a client.
+  const ownerView = isAdmin && !asClient;
+  const planStatusKey = ownerView ? "milestoneStatusOwner" : "milestoneStatus";
+  const ticketStatusKey = ownerView ? "ticketStatusOwner" : "ticketStatus";
+  const reviewLabelKey = ownerView ? "ticketFilterReviewOwner" : "ticketFilterReview";
   const project = await getProjectDetail(supabase, slug, { includeHidden: isAdmin && !asClient, asClient });
   if (!project) notFound(); // a project you can't see looks exactly like one that doesn't exist
 
@@ -158,7 +163,7 @@ export default async function ProjectPage(props: {
   const production = safeHttpUrl(project.productionUrl);
   const mayOpenTickets = canOpenTickets(access, isAdmin);
   const showLog = canViewProjectLog(access, isAdmin);
-  // The people asked to check a fix: the owner set it, so the owner isn't asked.
+  // The people asked to check a fix or answer a question: the owner asked, so the owner isn't.
   const reviewTickets = project.tickets.filter(
     (ticket) => ticketBucket(ticket.status) === "review" && inFolder(filterFolder, ticket.departmentId)
   );
@@ -343,7 +348,7 @@ export default async function ProjectPage(props: {
                         {summary.open > 0 && <span className="text-amber-400">{t("ticketsOpenCount", { count: summary.open })}</span>}
                         {summary.review > 0 && (
                           <span className="text-emerald-400">
-                            {summary.review} · {t("ticketFilterReview")}
+                            {summary.review} · {t(reviewLabelKey)}
                           </span>
                         )}
                         {summary.open === 0 && summary.review === 0 && <span className="text-zinc-600">{t("noOpenTickets")}</span>}
@@ -544,7 +549,7 @@ export default async function ProjectPage(props: {
                       {excerpt(hit.extra)}
                     </span>
                     <span className="flex flex-col items-end gap-1.5">
-                      <Pill kind="milestone" value={m.status} label={t(`milestoneStatus.${m.status}`)} />
+                      <Pill kind="milestone" value={m.status} label={t(`${planStatusKey}.${m.status}`)} />
                       <PriorityDot value={m.priority} label={t(`priority.${m.priority}`)} />
                     </span>
                   </Link>
@@ -582,7 +587,7 @@ export default async function ProjectPage(props: {
                       {excerpt(hit.extra)}
                     </span>
                     <span className="flex flex-col items-end gap-1.5">
-                      <Pill kind="ticketStatus" value={ticket.status} label={t(`ticketStatus.${ticket.status}`)} />
+                      <Pill kind="ticketStatus" value={ticket.status} label={t(`${ticketStatusKey}.${ticket.status}`)} />
                       <Pill kind="priority" value={ticket.priority} label={t(`priority.${ticket.priority}`)} />
                     </span>
                   </Link>
@@ -734,9 +739,9 @@ export default async function ProjectPage(props: {
                 },
                 {
                   key: "review",
-                  label: t("ticketFilterReview"),
+                  label: t(reviewLabelKey),
                   value: String(stats.review),
-                  hint: t("statReviewHint"),
+                  hint: t(ownerView ? "statReviewHintOwner" : "statReviewHint"),
                   tone: stats.review > 0 ? "text-emerald-400" : "",
                   href: projectFilterHref(slug, { ...keep, tab: "tickets", tickets: "review" }),
                 },
@@ -782,7 +787,7 @@ export default async function ProjectPage(props: {
                   {item.count !== undefined && (
                     <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">{item.count}</span>
                   )}
-                  {item.dot && <span role="img" aria-label={t("ticketFilterReview")} className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
+                  {item.dot && <span role="img" aria-label={t(reviewLabelKey)} className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
                 </Link>
               ))}
             </nav>
@@ -829,7 +834,7 @@ export default async function ProjectPage(props: {
                     <p aria-label={t("breakdownLabel")} className="flex flex-wrap gap-x-3 gap-y-1 pt-1 font-mono text-[11px] text-zinc-500">
                       {breakdown.map(({ status, count }) => (
                         <span key={status} className={status === "blocked" ? "text-red-400" : status === "waiting" ? "text-amber-400" : undefined}>
-                          {count} {t(`milestoneStatus.${status}`)}
+                          {count} {t(`${planStatusKey}.${status}`)}
                         </span>
                       ))}
                     </p>
@@ -904,11 +909,11 @@ export default async function ProjectPage(props: {
                                     hidden={{ locale, milestoneId: m.id }}
                                     current={m.status}
                                     currentWaitingFor={m.waitingFor}
-                                    options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatus.${status}`) }))}
+                                    options={MILESTONE_STATUSES.map((status) => ({ value: status, label: t(`milestoneStatusOwner.${status}`) }))}
                                     ariaLabel={t("statusLabel")}
                                   />
                                 ) : (
-                                  <Pill kind="milestone" value={m.status} label={t(`milestoneStatus.${m.status}`)} />
+                                  <Pill kind="milestone" value={m.status} label={t(`${planStatusKey}.${m.status}`)} />
                                 )}
                               </td>
                               <td className="px-3 py-3.5">
@@ -961,7 +966,7 @@ export default async function ProjectPage(props: {
                         [
                           ["all", t("ticketFilterAll"), shownTickets.length],
                           ["open", t("ticketFilterOpen"), ticketStats.open],
-                          ["review", t("ticketFilterReview"), ticketStats.review],
+                          ["review", t(reviewLabelKey), ticketStats.review],
                           ["solved", t("ticketFilterSolved"), ticketStats.solved],
                         ] as const
                       ).map(([value, label, count]) => (
@@ -1003,7 +1008,7 @@ export default async function ProjectPage(props: {
                 ) : tickets.length === 0 ? (
                   <p className="p-5 sm:p-6 text-sm text-zinc-500">{t("noTicketsFilter")}</p>
                 ) : (
-                  <TicketList tickets={tickets} locale={locale} folderLabel={areaLabel} problemCodes={problemLabels} showFolder={filterFolder === null} timeZone={timeZone} />
+                  <TicketList tickets={tickets} locale={locale} folderLabel={areaLabel} problemCodes={problemLabels} showFolder={filterFolder === null} timeZone={timeZone} ownerView={ownerView} />
                 )}
                 {project.tickets.length >= PROJECT_TICKET_LIMIT && (
                   <p className="border-t border-zinc-800 px-5 py-3 text-xs text-zinc-500">{t("ticketsLimited", { n: PROJECT_TICKET_LIMIT })}</p>

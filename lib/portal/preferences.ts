@@ -90,7 +90,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   notifyReplies: true,
 };
 
-type Kind = "fix_ready" | "owner_replied";
+type Kind = "fix_ready" | "owner_replied" | "needs_info";
 const kindOn = (kind: Kind, prefs: NotificationPreferences) => (kind === "fix_ready" ? prefs.notifyFixReady : prefs.notifyReplies);
 
 /** Does this person want this kind of email? Both the master switch and the kind must be on. */
