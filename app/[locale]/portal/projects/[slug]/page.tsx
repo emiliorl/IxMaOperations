@@ -55,6 +55,7 @@ import {
   listAreaInfo,
   listCompanyAccess,
   listCostMilestoneIds,
+  listMemberItemGrants,
   listProjectCostFlags,
   PROJECT_TICKET_LIMIT,
 } from "@/lib/portal/queries";
@@ -607,6 +608,8 @@ export default async function ProjectPage(props: {
 
   // The owner's calendar is read only when this tab is open.
   const onsiteDays = tab === "onsite" && showOnsiteTab ? await loadOnSiteDays(visits, project.id) : [];
+  // Owner, Team tab only: which single plan items are shared with whom.
+  const itemGrants = isAdmin && tab === "team" ? await listMemberItemGrants(supabase, project.id) : {};
   const problems = sortProblems(areaMilestones, planSort, { areaLabel, openTickets: (id) => ticketCounts.get(id)?.open ?? 0 });
   // The same problems for a phone: as cards, with a dropdown in place of the clickable column headings.
   const planCards: PlanCardItem[] = problems.map((m) => ({
@@ -1069,6 +1072,8 @@ export default async function ProjectPage(props: {
                     };
                   })}
                   costUserIds={costUserIds}
+                  items={project.milestones.map((m) => ({ id: m.id, code: m.code, title: m.title, departmentId: m.departmentId }))}
+                  itemGrants={itemGrants}
                   notice={accessNotice === "saved" || accessNotice === "error" ? accessNotice : null}
                 />
               ) : (

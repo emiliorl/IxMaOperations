@@ -723,6 +723,11 @@ export async function saveMemberAccess(formData: FormData): Promise<void> {
     allDepartments: formData.get("allDepartments") === "on",
     departmentIds: formData.getAll("departmentId").filter((v): v is string => typeof v === "string"),
     canViewCosts: formData.get("canViewCosts") === "on",
+    // Only the edit drawer sends this marker; the "add person" form leaves the item list alone.
+    milestoneIds:
+      formData.get("itemsListed") === "1"
+        ? formData.getAll("milestoneId").filter((v): v is string => typeof v === "string")
+        : null,
   });
   if (!isAdmin || !parsed.success || !SLUG.test(slug)) return backToAccess(locale, SLUG.test(slug) ? slug : "", "error");
   const input = parsed.data;
@@ -753,6 +758,21 @@ export async function saveMemberAccess(formData: FormData): Promise<void> {
       .from("project_member_departments")
       .insert(input.departmentIds.map((department_id) => ({ project_id: project.id, user_id: userId, department_id })));
     if (granted.error) return backToAccess(locale, slug, "error");
+  }
+
+  // Single plan items shared with this person (replaced wholesale, like the folders). Only items of THIS project count.
+  if (input.milestoneIds) {
+    const cleared = await supabase.from("project_member_milestones").delete().eq("project_id", project.id).eq("user_id", userId);
+    if (cleared.error) return backToAccess(locale, slug, "error");
+    if (input.milestoneIds.length > 0) {
+      const { data: items } = await supabase.from("project_milestones").select("id").eq("project_id", project.id).in("id", input.milestoneIds);
+      if (items?.length) {
+        const shared = await supabase
+          .from("project_member_milestones")
+          .insert(items.map((i) => ({ project_id: project.id, user_id: userId, milestone_id: i.id })));
+        if (shared.error) return backToAccess(locale, slug, "error");
+      }
+    }
   }
   return backToAccess(locale, slug, "saved");
 }

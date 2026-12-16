@@ -973,6 +973,8 @@
     "noUsersFound": "No members match your search or filter.",
     "filterAll": "All",
     "userFolders": "Assigned folders",
+    "sharedItems": "Individual plan items",
+    "sharedItemsHelp": "Share single items (e.g. DW-4) without opening their whole folder. The person sees only these items, not the rest of that folder.",
     "noFoldersAssigned": "No folders assigned",
     "tableHeaderMember": "Member",
     "tableHeaderRole": "Role",

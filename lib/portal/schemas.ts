@@ -122,6 +122,8 @@ export const memberAccessInput = z
     departmentIds: z.array(z.string().uuid()).max(100),
     /** Lets this person see the cost information too (full-access people always can). */
     canViewCosts: z.boolean(),
+    /** Single plan items shared with this person without opening their folder (null = leave the list as it is). */
+    milestoneIds: z.array(z.string().uuid()).max(200).nullable().default(null),
   })
   .refine((v) => v.userId !== "" || v.email !== "", "Choose a person.");
 

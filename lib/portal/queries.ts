@@ -763,6 +763,18 @@ export async function listProjectCostFlags(supabase: SupabaseClient, projectId: 
   return (data ?? []).map((row) => row.user_id as string);
 }
 
+/** Owner: the single plan items shared with each person (userId -> milestone ids). Empty until the item-access migration is applied. */
+export async function listMemberItemGrants(supabase: SupabaseClient, projectId: string): Promise<Record<string, string[]>> {
+  const { data, error } = await supabase.from("project_member_milestones").select("user_id,milestone_id").eq("project_id", projectId);
+  if (error) {
+    console.warn(`[portal] item access unavailable: ${error.message}`);
+    return {};
+  }
+  const out: Record<string, string[]> = {};
+  for (const row of data ?? []) (out[row.user_id as string] ??= []).push(row.milestone_id as string);
+  return out;
+}
+
 /** Everyone with company-wide access to a company. Only the owner can read these rows. */
 export async function listCompanyAccess(supabase: SupabaseClient, organizationId: string): Promise<CompanyAccessEntry[]> {
   const [{ data, error }, flagged] = await Promise.all([

@@ -26,6 +26,14 @@ import { InviteLink } from "./InviteLink";
 
 const checkClass = "flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer";
 
+/** A plan item the owner can share with one person without opening its folder. */
+export interface ShareableItem {
+  id: string;
+  code: string | null;
+  title: string;
+  departmentId: string | null;
+}
+
 interface TeamGroup {
   id: string;
   name: string;
@@ -55,12 +63,16 @@ export function TeamMemberList({
   team,
   departments,
   costUserIds,
+  items,
+  itemGrants,
   projectSlug,
   locale,
 }: {
   team: TeamMember[];
   departments: Department[];
   costUserIds: string[];
+  items: ShareableItem[];
+  itemGrants: Record<string, string[]>;
   projectSlug: string;
   locale: string;
 }) {
@@ -563,6 +575,31 @@ export function TeamMemberList({
                                   {d.name}
                                 </label>
                               ))}
+                            </div>
+                          </div>
+
+                          {/* Single plan items, for someone who needs one item of a folder they don't have */}
+                          <div className="space-y-1.5 border-t border-zinc-800/50 pt-3">
+                            <input type="hidden" name="itemsListed" value="1" />
+                            <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                              {t("sharedItems")}
+                            </label>
+                            <p className="text-[11px] text-zinc-500 max-w-2xl">{t("sharedItemsHelp")}</p>
+                            <div className="flex max-h-48 flex-wrap items-center gap-x-4 gap-y-2 overflow-y-auto">
+                              {items
+                                .filter((i) => i.code)
+                                .map((i) => (
+                                  <label key={i.id} className={cn(checkClass, "text-zinc-400")} title={i.title}>
+                                    <input
+                                      type="checkbox"
+                                      name="milestoneId"
+                                      value={i.id}
+                                      defaultChecked={(itemGrants[member.userId] ?? []).includes(i.id)}
+                                      className="accent-zinc-300"
+                                    />
+                                    <span className="font-mono">{i.code}</span>
+                                  </label>
+                                ))}
                             </div>
                           </div>
                         </form>

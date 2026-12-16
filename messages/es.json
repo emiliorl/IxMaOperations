@@ -973,6 +973,8 @@
     "noUsersFound": "No se encontraron miembros que coincidan con la búsqueda.",
     "filterAll": "Todos",
     "userFolders": "Carpetas asignadas",
+    "sharedItems": "Elementos individuales del plan",
+    "sharedItemsHelp": "Comparte elementos sueltos (p. ej. DW-4) sin abrir toda su carpeta. La persona ve solo esos elementos, no el resto de esa carpeta.",
     "noFoldersAssigned": "Sin carpetas asignadas",
     "tableHeaderMember": "Miembro",
     "tableHeaderRole": "Rol",

@@ -8,6 +8,7 @@ import {
 import { buttonVariants } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { CompanyAccessEntry, Department, TeamMember } from "@/lib/portal/queries";
+import type { ShareableItem } from "./TeamMemberList";
 import { cn } from "@/lib/utils";
 import { selectClass } from "./Field";
 import { InviteLink } from "./InviteLink";
@@ -36,6 +37,8 @@ export async function AccessPanel({
   team,
   companyAccess,
   costUserIds,
+  items,
+  itemGrants,
   notice,
   index,
 }: {
@@ -50,6 +53,10 @@ export async function AccessPanel({
   companyAccess: CompanyAccessEntry[];
   /** Project members who were given the "can see costs" switch. */
   costUserIds: string[];
+  /** The plan items of the project, so single ones can be shared without opening their folder. */
+  items: ShareableItem[];
+  /** userId -> plan items shared with that person. */
+  itemGrants: Record<string, string[]>;
   notice: "saved" | "error" | null;
 }) {
   const t = await getTranslations("Portal");
@@ -224,6 +231,8 @@ export async function AccessPanel({
             team={team}
             departments={departments}
             costUserIds={costUserIds}
+            items={items}
+            itemGrants={itemGrants}
             projectSlug={projectSlug}
             locale={locale}
           />
