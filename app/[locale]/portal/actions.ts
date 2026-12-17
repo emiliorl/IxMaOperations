@@ -1194,9 +1194,7 @@ export async function submitTeamTools(_prev: FormState, formData: FormData): Pro
 
   const strings = (name: string) => formData.getAll(name).filter((v): v is string => typeof v === "string");
   const entries = readToolRows(strings("rows"), (name) => text(formData, name), strings);
-  // The team questions (expectations, gaps, what they want to learn) are optional; the form needs one of the two parts.
-  const needs = readNeeds((name) => text(formData, name), strings);
-  if (entries.length === 0 && !needs) return { error: "invalid" };
+  if (entries.length === 0) return { error: "invalid" };
 
   const limit = await checkRateLimit("portal-team-tools", user.id, 20, 3600);
   if (!limit.allowed) return { error: "rate" };
@@ -1212,33 +1210,49 @@ export async function submitTeamTools(_prev: FormState, formData: FormData): Pro
     for (const i of items ?? []) visible.add(i.id as string);
   }
 
-  if (entries.length > 0) {
-    const { error } = await supabase.from("team_tools").insert(
-      entries.map((e) => ({
-        project_id: project.id,
-        department_id: e.departmentId || null,
-        user_id: user.id,
-        state: e.state,
-        kind: e.kind,
-        plan: e.plan,
-        details: encryptField(storedDetails(e, e.problemIds.filter((id) => visible.has(id)))),
-      }))
-    );
-    if (error) return { error: classify(error) };
-  }
-  if (needs) {
-    // One answer per person and team: sending again replaces the earlier one.
-    const old = supabase.from("team_needs").delete().eq("project_id", project.id).eq("user_id", user.id);
-    await (needs.departmentId ? old.eq("department_id", needs.departmentId) : old.is("department_id", null));
-    const { error } = await supabase.from("team_needs").insert({
+  const { error } = await supabase.from("team_tools").insert(
+    entries.map((e) => ({
       project_id: project.id,
-      department_id: needs.departmentId || null,
+      department_id: e.departmentId || null,
       user_id: user.id,
-      comfort: needs.comfort === "" ? null : needs.comfort,
-      details: encryptField(storedNeeds(needs)),
-    });
-    if (error) return { error: classify(error) };
-  }
+      state: e.state,
+      kind: e.kind,
+      plan: e.plan,
+      details: encryptField(storedDetails(e, e.problemIds.filter((id) => visible.has(id)))),
+    }))
+  );
+  if (error) return { error: classify(error) };
+  return { ok: true };
+}
+
+/**
+ * The training questions: what the person hopes to achieve, where they see their team's gaps, where they struggle and
+ * what they want to learn. One answer per person and team: sending again replaces the earlier one. The text is
+ * encrypted; row-level security makes sure the team folder is one the person can open.
+ */
+export async function submitTeamNeeds(_prev: FormState, formData: FormData): Promise<FormState> {
+  const locale = pickLocale(formData.get("locale"));
+  const { supabase, user } = await requireUser(locale);
+  const slug = text(formData, "projectSlug");
+  if (!SLUG.test(slug)) return { error: "invalid" };
+  const needs = readNeeds((name) => text(formData, name), (name) => formData.getAll(name).filter((v): v is string => typeof v === "string"));
+  if (!needs) return { error: "invalid" };
+
+  const limit = await checkRateLimit("portal-team-needs", user.id, 20, 3600);
+  if (!limit.allowed) return { error: "rate" };
+  const { data: project } = await supabase.from("projects").select("id").eq("slug", slug).maybeSingle();
+  if (!project) return { error: "denied" };
+
+  const old = supabase.from("team_needs").delete().eq("project_id", project.id).eq("user_id", user.id);
+  await (needs.departmentId ? old.eq("department_id", needs.departmentId) : old.is("department_id", null));
+  const { error } = await supabase.from("team_needs").insert({
+    project_id: project.id,
+    department_id: needs.departmentId || null,
+    user_id: user.id,
+    comfort: needs.comfort === "" ? null : needs.comfort,
+    details: encryptField(storedNeeds(needs)),
+  });
+  if (error) return { error: classify(error) };
   return { ok: true };
 }
 

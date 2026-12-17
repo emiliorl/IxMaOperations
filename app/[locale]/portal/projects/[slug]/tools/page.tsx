@@ -9,7 +9,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { getProjectDetail } from "@/lib/portal/queries";
 import { recommendedFor } from "@/lib/portal/tool-catalog";
-import { listTeamNeeds, listTeamTools } from "@/lib/portal/team-tools-queries";
+import { listTeamTools } from "@/lib/portal/team-tools-queries";
 import { removeTeamTool } from "@/app/[locale]/portal/actions";
 
 /** The AI-tools form: which tools the person's team uses, has connected, or would like to connect. Linking a tool to a problem is optional. */
@@ -20,7 +20,7 @@ export default async function ToolsPage(props: { params: Promise<{ locale: strin
   const project = await getProjectDetail(supabase, slug, { asClient: isAdmin });
   if (!project) notFound();
 
-  const [mine, myNeeds, t] = await Promise.all([listTeamTools(supabase, project.id, { userId: user.id }), listTeamNeeds(supabase, project.id, { userId: user.id }), getTranslations("Tools")]);
+  const [mine, t] = await Promise.all([listTeamTools(supabase, project.id, { userId: user.id }), getTranslations("Tools")]);
 
   // Teams the person can open = the folders of the problems they can see (the owner sees every folder of the project).
   const folderName = new Map(project.departments.map((d) => [d.id, d.name]));
@@ -43,7 +43,7 @@ export default async function ToolsPage(props: { params: Promise<{ locale: strin
           </Link>
         )}
 
-        <ToolsForm locale={locale} projectSlug={slug} teams={teams} problems={problems} backHref={`/portal/projects/${slug}`} initialNeeds={myNeeds[0] ?? null} />
+        <ToolsForm locale={locale} projectSlug={slug} teams={teams} problems={problems} backHref={`/portal/projects/${slug}`} nextHref={`/portal/projects/${slug}/training`} />
 
         {mine.length > 0 && (
           <section className="space-y-3 border-t border-zinc-800 pt-8">

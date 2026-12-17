@@ -210,6 +210,9 @@ export default async function ProjectPage(props: {
       <Link href={`/portal/projects/${slug}/tools`} className={buttonVariants({ variant: "outline", size: "sm" })}>
         {t("toolsLink")}
       </Link>
+      <Link href={`/portal/projects/${slug}/training`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+        {t("trainingLink")}
+      </Link>
       {showLog && (
         <Link href={`/portal/projects/${slug}/log`} className={buttonVariants({ variant: "outline", size: "sm" })}>
           {t("logLink")} →
