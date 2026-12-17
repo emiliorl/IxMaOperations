@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { getProjectDetail } from "@/lib/portal/queries";
+import { recommendedFor } from "@/lib/portal/tool-catalog";
 import { listTeamTools } from "@/lib/portal/team-tools-queries";
 import { removeTeamTool } from "@/app/[locale]/portal/actions";
 
@@ -25,7 +26,7 @@ export default async function ToolsPage(props: { params: Promise<{ locale: strin
   const folderName = new Map(project.departments.map((d) => [d.id, d.name]));
   const teamIds = isAdmin ? project.departments.map((d) => d.id) : Array.from(new Set(project.milestones.map((m) => m.departmentId).filter((id): id is string => Boolean(id))));
   const teams: ToolTeam[] = teamIds.map((id) => ({ id, name: folderName.get(id) ?? "—" })).sort((a, b) => a.name.localeCompare(b.name));
-  const problems: ToolProblem[] = project.milestones.map((m) => ({ id: m.id, code: m.code, title: m.title, teamId: m.departmentId }));
+  const problems: ToolProblem[] = project.milestones.map((m) => ({ id: m.id, code: m.code, title: m.title, teamId: m.departmentId, tools: recommendedFor(m.code) }));
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   return (

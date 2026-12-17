@@ -1411,6 +1411,16 @@
     }
   },
   "Tools": {
+    "usePlaceholder": "Ej.: resumir actas de reunión, redactar correos…",
+    "suggestedProblems": "¿Es para alguno de estos problemas?",
+    "suggestedProblemsHelp": "Tu plan ya recomienda esta herramienta para estos. Toca para marcar o quitar; es opcional.",
+    "moreDetails": "Más detalles (opcional)",
+    "tilesTitle": "Toca las herramientas que conoces",
+    "tilesHelp": "Cada una abre una tarjeta lista para completar. Si no está en la lista, escribe su nombre abajo.",
+    "tilesFromProblems": "Recomendadas en tus problemas",
+    "tilesCommon": "Comunes",
+    "addOther": "Otra herramienta",
+    "sendMany": "Enviar {n} herramientas",
     "eyebrow": "Herramientas de IA",
     "title": "¿Qué herramientas usa tu equipo?",
     "intro": "Cuéntanos qué herramientas de IA usas, cuáles ya tienes conectadas a otras apps y cuáles te gustaría conectar. Una tarjeta por herramienta; solo el nombre es obligatorio. Con esto preparamos la charla de tu equipo.",
@@ -1421,7 +1431,7 @@
     "state": {
       "using": "La uso",
       "connected": "La uso y ya está conectada",
-      "wish": "Me gustaría conectarla o probarla"
+      "wish": "Quiero conectarla o probarla"
     },
     "useLabel": "¿Para qué la usas?",
     "useHelp": "En una o dos frases: qué tarea haces con ella. Si aún no la usas, para qué te gustaría.",

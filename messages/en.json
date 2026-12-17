@@ -1411,6 +1411,16 @@
     }
   },
   "Tools": {
+    "usePlaceholder": "E.g. summarise meeting notes, draft emails…",
+    "suggestedProblems": "Is it for any of these problems?",
+    "suggestedProblemsHelp": "Your plan already recommends this tool for these. Tap to tick or untick; optional.",
+    "moreDetails": "More details (optional)",
+    "tilesTitle": "Tap the tools you know",
+    "tilesHelp": "Each one opens a card ready to fill in. If it isn't listed, type its name below.",
+    "tilesFromProblems": "Recommended in your problems",
+    "tilesCommon": "Common",
+    "addOther": "Another tool",
+    "sendMany": "Send {n} tools",
     "eyebrow": "AI tools",
     "title": "Which tools does your team use?",
     "intro": "Tell us which AI tools you use, which ones are already connected to other apps, and which ones you would like to connect. One card per tool; only the name is required. We use this to prepare your team's session.",
@@ -1421,7 +1431,7 @@
     "state": {
       "using": "I use it",
       "connected": "I use it and it's already connected",
-      "wish": "I'd like to connect or try it"
+      "wish": "I want to connect or try it"
     },
     "useLabel": "What do you use it for?",
     "useHelp": "One or two sentences: the task you do with it. If you don't use it yet, what you'd like it for.",
