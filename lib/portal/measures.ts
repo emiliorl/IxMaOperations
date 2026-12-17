@@ -77,10 +77,6 @@ export const MEASURES: Record<string, Measure[]> = {
   ],
 
   // Domus Works
-  "DW-1": [
-    { key: "cpl_hours", ref: "P-02", label: "Horas que pasan hasta detectar un pico de costo por lead", unit: "horas", better: "down", baseline: 60, baselineText: "48 a 72 horas", target: 1, targetText: "Menos de 1 hora" },
-  ],
-  "DW-2": [red("rewrite_time", "P-05", "el tiempo de reescribir el copy mensual", 30, "Reescritura manual por repetición de frases")],
   "DW-3": [
     red("gpu_hours", "P-04", "las horas rápidas de Midjourney gastadas por prueba y error", 40, "30 horas al mes agotadas con horas extra"),
     pct("folder_filing", "P-04", "¿Qué porcentaje de las generaciones queda en la carpeta del proyecto? (%)", 100, "Archivo inconsistente por proyecto", "100%"),
@@ -92,6 +88,9 @@ export const MEASURES: Record<string, Measure[]> = {
 
   "COM-1": [
     { key: "detect_hours", ref: "P-02", label: "Horas que pasan desde que sale un proyecto nuevo hasta que queda en Monday", unit: "horas", better: "down", baseline: null, baselineText: "Detección tardía, 100% manual", target: 24, targetText: "Menos de 24 horas" },
+  ],
+  "COM-2": [
+    { key: "cpl_hours", ref: "P-02", label: "Horas que pasan hasta detectar un pico de costo por lead", unit: "horas", better: "down", baseline: 60, baselineText: "48 a 72 horas", target: 1, targetText: "Menos de 1 hora" },
   ],
 
   // Interiores

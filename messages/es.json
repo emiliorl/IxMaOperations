@@ -26,7 +26,7 @@
     "examples": "Ejemplos",
     "packages": "Paquetes",
     "customProjects": "Proyectos a Medida",
-    "book": "Agendar Llamada",
+    "book": "Agendar Reunión",
     "about": "Nosotros",
     "contact": "Contacto",
     "privacy": "Privacidad",
@@ -64,7 +64,7 @@
   "HomeScoper": {
     "badge": "Definir Alcance",
     "title": "Describe el trabajo, mira el alcance",
-    "description": "Elige el problema y cómo quieres recibir la entrega. La ficha de alcance se completa sobre la marcha — luego envía el brief o agenda una llamada. O, si prefieres saltarte esto, <emailLink>escríbeme directamente</emailLink>."
+    "description": "Elige el problema y cómo quieres recibir la entrega. La ficha de alcance se completa sobre la marcha — luego envía el brief o agenda una reunión. O, si prefieres saltarte esto, <emailLink>escríbeme directamente</emailLink>."
   },
   "Examples": {
     "badge": "Ejemplos en Acción",
@@ -420,7 +420,7 @@
     "badgeRequesting": "Solicitando: {name}",
     "titleDefault": "Describe tu proyecto",
     "titleRequesting": "Solicitar este paquete",
-    "description": "Te responderé personalmente con precio y plazo — aquí no se muestra ninguno. Si prefieres hablarlo primero, agenda una llamada.",
+    "description": "Te responderé personalmente con precio y plazo — aquí no se muestra ninguno. Si prefieres hablarlo primero, agenda una reunión.",
     "preferToTalk": "¿Prefieres hablarlo primero?",
     "orDivider": "O"
   },
@@ -441,7 +441,7 @@
     "submit": "Enviar Solicitud",
     "sending": "Enviando…",
     "successTitle": "Solicitud enviada.",
-    "successBody": "Te responderé por correo con un precio y un plazo. Si prefieres hablarlo primero, agenda una llamada abajo.",
+    "successBody": "Te responderé por correo con un precio y un plazo. Si prefieres hablarlo primero, agenda una reunión abajo.",
     "errorGeneric": "Algo salió mal. Inténtalo de nuevo.",
     "nameError": "Ingresa tu nombre.",
     "emailError": "Ingresa un correo electrónico válido.",
@@ -458,13 +458,13 @@
   },
   "ScheduleEmbed": {
     "notConfigured": "El enlace para agendar no está configurado — define NEXT_PUBLIC_CALENDLY_URL.",
-    "iframeTitle": "Agendar una llamada"
+    "iframeTitle": "Agendar una reunión"
   },
   "Contact": {
     "title": "Contacto",
     "description": "Escríbeme directamente — leo cada mensaje personalmente y respondo con los próximos pasos.",
     "bridgeHeading": "¿Ya sabes lo que necesitas?",
-    "bridgeDescription": "Obtén una respuesta con alcance definido — envía un brief rápido o agenda una llamada, y te responderé con un precio y un horario para hablar.",
+    "bridgeDescription": "Obtén una respuesta con alcance definido — envía un brief rápido o agenda una reunión, y te responderé con un precio y un horario para hablar.",
     "startProject": "Iniciar un Proyecto",
     "browsePackages": "Ver paquetes primero"
   },
@@ -477,7 +477,7 @@
     "turnaroundLabel": "Plazo",
     "matchedCapability": "Capacidad relacionada",
     "referenceNote": "Alcance de referencia según tus respuestas. Los entregables finales, el plazo y el precio se confirman en una llamada de alcance o en mi respuesta a tu brief.",
-    "bookCall": "Agendar Llamada de 15 Min",
+    "bookCall": "Agendar Reunión de 15 Min",
     "sendBrief": "Enviar Brief con este Alcance",
     "complexity": {
       "simple": {
@@ -655,9 +655,9 @@
     "ctaContact": "Contactar Directamente"
   },
   "Book": {
-    "metaTitle": "Agendar una llamada",
+    "metaTitle": "Agendar una reunión",
     "badge": "Agenda",
-    "title": "Agenda una llamada",
+    "title": "Agenda una reunión",
     "description": "Elige la hora que te convenga — una videollamada, o una reunión presencial los días que estoy en sitio.",
     "formatLabel": "Formato",
     "modeOnline": "En línea",
@@ -737,10 +737,10 @@
     "topicProjectWide": "Todo el proyecto",
     "successAbout": "Sobre",
     "clientHint": "¿Ya eres cliente?",
-    "clientLogin": "Inicia sesión para ligar esta llamada a tu proyecto y a sus problemas.",
+    "clientLogin": "Inicia sesión para ligar esta reunión a tu proyecto y a sus problemas.",
     "signedInHint": "Tienes la sesión iniciada.",
-    "signedInLink": "Reserva desde tu portal para ligar la llamada a tu proyecto y a sus problemas.",
-    "pickProjectTitle": "¿Sobre qué proyecto es la llamada?",
+    "signedInLink": "Reserva desde tu portal para ligar la reunión a tu proyecto y a sus problemas.",
+    "pickProjectTitle": "¿Sobre qué proyecto es la reunión?",
     "pickProjectHelp": "Elige uno para reservar desde tu portal, con tus datos y tu oficina ya puestos.",
     "portalDescription": "Elige la hora y di de qué se trata. Tus datos y tu oficina ya están puestos.",
     "legendBothFree": "Ambos libres",
@@ -1198,9 +1198,9 @@
     "onsiteClosed": "Ese día no es uno de los días de esta oficina. Cambia primero los días de oficina si debería serlo.",
     "meetingsTitle": "Tus reuniones",
     "meetingsTitleOwner": "Próximas reuniones",
-    "meetingsIntro": "Las llamadas y visitas que agendaste. Si cambian los planes, cancela una aquí: se avisa a todos los invitados y se libera la hora. Los horarios se muestran en tu zona horaria.",
+    "meetingsIntro": "Las reuniones y visitas que agendaste. Si cambian los planes, cancela una aquí: se avisa a todos los invitados y se libera la hora. Los horarios se muestran en tu zona horaria.",
     "meetingsIntroOwner": "Próximas reuniones agendadas para este proyecto, por cualquiera de sus integrantes. Al cancelar se quita el evento de tu calendario y se avisa al invitado.",
-    "meetingsEmpty": "No hay reuniones próximas. Agenda una llamada cuando la necesites.",
+    "meetingsEmpty": "No hay reuniones próximas. Agenda una reunión cuando la necesites.",
     "meetingOnline": "En línea",
     "meetingInPerson": "Presencial",
     "meetingJoin": "Unirse a la llamada",
@@ -1213,7 +1213,7 @@
     "meetingCancelFailed": "No se pudo cancelar esa reunión. Puede que ya haya empezado o que ya esté cancelada: recarga y revisa.",
     "meetingBookAnother": "Agendar otra hora",
     "areaInfoTitle": "Información del equipo",
-    "bookCall": "Agendar una llamada",
+    "bookCall": "Agendar una reunión",
     "onsiteNext": "Próxima visita: {day} · {hours}",
     "onsiteTitle": "Cuándo estoy en tu oficina",
     "onsiteIntro": "Pasa a verme cuando la barra esté en verde, sin necesidad de agendar. Si necesitas más tiempo, agenda una cita. Los horarios se muestran en tu reloj.",
@@ -1229,7 +1229,7 @@
     "onsiteNoFree": "Sin tiempo libre este día. Agenda una cita si me necesitas.",
     "onsiteUnknown": "Por ahora solo se conoce el horario: no se pueden mostrar los tiempos libres de este día.",
     "onsiteBookDay": "Agendar una cita este día",
-    "onsiteEmpty": "Todavía no hay días en sitio programados. Agenda una llamada o pide una visita.",
+    "onsiteEmpty": "Todavía no hay días en sitio programados. Agenda una reunión o pide una visita.",
     "onsiteSaved": "Guardado.",
     "onsiteError": "No se guardó. Revisa la fecha (que no sea pasada) y el horario.",
     "onsiteAdminTitle": "Administrar días en sitio",
@@ -1246,8 +1246,8 @@
     "onsiteHide": "Ocultar",
     "onsiteShow": "Mostrar",
     "talkTitle": "¿Quieres hablarlo?",
-    "talkBook": "Agendar una llamada sobre este ticket",
-    "talkAboutProblem": "Agendar una llamada sobre esto",
+    "talkBook": "Agendar una reunión sobre este ticket",
+    "talkAboutProblem": "Agendar una reunión sobre esto",
     "backToProblem": "Volver al problema",
     "backToTicket": "Volver al ticket",
     "backToLog": "Volver al registro",
