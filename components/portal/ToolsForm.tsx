@@ -24,7 +24,7 @@ import { submitTeamTools, type FormState } from "@/app/[locale]/portal/actions";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
-import { CONNECTION_SUGGESTIONS, categoryOf, problemsForTool, sameTool, toolTiles, type ToolCategory } from "@/lib/portal/tool-catalog";
+import { CONNECTION_SUGGESTIONS, categoryOf, iconFor, problemsForTool, sameTool, toolTiles, type ToolCategory } from "@/lib/portal/tool-catalog";
 import { TOOL_KINDS, TOOL_PLANS, TOOL_STATES, TOOL_SUGGESTIONS, toolKey } from "@/lib/portal/team-tools";
 
 export interface ToolTeam {
@@ -59,8 +59,13 @@ const STATE_ICON: Record<(typeof TOOL_STATES)[number], LucideIcon> = { using: Ch
 const BADGE_COLORS = ["bg-sky-500/20 text-sky-300", "bg-violet-500/20 text-violet-300", "bg-emerald-500/20 text-emerald-300", "bg-amber-500/20 text-amber-300", "bg-rose-500/20 text-rose-300", "bg-teal-500/20 text-teal-300"];
 function ToolBadge({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
   const Icon = CATEGORY_ICON[categoryOf(name)];
+  const src = iconFor(name);
   const hash = Array.from(toolKey(name)).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const box = size === "sm" ? "h-7 w-7" : "h-9 w-9";
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" width={size === "sm" ? 20 : 26} height={size === "sm" ? 20 : 26} className={`${box} shrink-0 rounded-lg bg-white/95 object-contain p-1`} aria-hidden />;
+  }
   return (
     <span className={`relative flex shrink-0 items-center justify-center rounded-lg ${box} ${name.trim() ? BADGE_COLORS[hash % BADGE_COLORS.length] : "bg-zinc-800 text-zinc-500"}`} aria-hidden>
       {name.trim() ? <span className="text-sm font-semibold">{name.trim().charAt(0).toUpperCase()}</span> : <Icon className="h-4 w-4" />}
@@ -195,9 +200,15 @@ function ToolCard({
               key={c}
               type="button"
               onClick={() => addConnection(c)}
-              className="rounded-full border border-zinc-800 px-2.5 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-100"
+              className="flex items-center gap-1.5 rounded-full border border-zinc-800 py-1 pl-1.5 pr-2.5 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-100"
             >
-              + {c}
+              {iconFor(c) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={iconFor(c) ?? ""} alt="" width={14} height={14} className="h-3.5 w-3.5 rounded-sm bg-white/95 object-contain" aria-hidden />
+              ) : (
+                <Plus className="h-3 w-3" />
+              )}
+              {c}
             </button>
           ))}
         </div>
@@ -295,6 +306,12 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { 
       return [...prev, { n: next.current++, name, picked }];
     });
   };
+  /** Tapping a ticked tile takes the tool off again (its card goes; the last card is just emptied). */
+  const removeTool = (name: string) =>
+    setCards((prev) => {
+      const rest = prev.filter((c) => toolKey(c.name) !== toolKey(name));
+      return rest.length > 0 ? rest : [{ n: next.current++, name: "", picked: [] }];
+    });
   const addBlank = () => setCards((prev) => [...prev, { n: next.current++, name: "", picked: [] }]);
 
   // Sent by hand rather than as the form's `action`: React clears a form after its action runs, which would
@@ -349,13 +366,14 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { 
                   <button
                     key={tile.name}
                     type="button"
-                    onClick={() => addTool(tile.name)}
-                    disabled={on}
+                    onClick={() => (on ? removeTool(tile.name) : addTool(tile.name))}
                     aria-pressed={on}
+                    title={on ? t("tileRemove") : undefined}
                     className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 text-xs transition-colors ${on ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-200" : "border-zinc-800 bg-zinc-900/40 text-zinc-200 hover:border-zinc-500"}`}
                   >
-                    {on ? <span className="flex h-7 w-7 items-center justify-center"><Check className="h-4 w-4" /></span> : <ToolBadge name={tile.name} size="sm" />}
+                    <ToolBadge name={tile.name} size="sm" />
                     {tile.name}
+                    {on && <Check className="h-3.5 w-3.5" />}
                   </button>
                 );
               })}

@@ -15,7 +15,7 @@ export const TOOL_PLANS = ["free", "paid", "unknown"] as const;
 export type ToolPlan = (typeof TOOL_PLANS)[number];
 
 /** Suggestions for the name field; anyone can type something else. */
-export const TOOL_SUGGESTIONS = ["Claude", "ChatGPT", "Gemini", "Copilot", "Midjourney", "Firefly", "Canva", "Notion AI", "Monday AI", "Zapier", "Make", "NotebookLM", "Perplexity"] as const;
+export const TOOL_SUGGESTIONS = ["Claude", "ChatGPT", "Gemini", "Copilot", "Midjourney", "Firefly", "Canva", "Notion AI", "Monday AI", "NotebookLM", "Perplexity"] as const;
 
 export const MAX_TOOLS_PER_SEND = 20;
 export const MAX_PROBLEMS_PER_TOOL = 40;

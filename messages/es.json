@@ -1411,6 +1411,7 @@
     }
   },
   "Tools": {
+    "tileRemove": "Toca de nuevo para quitarla",
     "usePlaceholder": "Ej.: resumir actas de reunión, redactar correos…",
     "suggestedProblems": "¿Es para alguno de estos problemas?",
     "suggestedProblemsHelp": "Tu plan ya recomienda esta herramienta para estos. Toca para marcar o quitar; es opcional.",

@@ -1411,6 +1411,7 @@
     }
   },
   "Tools": {
+    "tileRemove": "Tap again to remove it",
     "usePlaceholder": "E.g. summarise meeting notes, draft emails…",
     "suggestedProblems": "Is it for any of these problems?",
     "suggestedProblemsHelp": "Your plan already recommends this tool for these. Tap to tick or untick; optional.",
