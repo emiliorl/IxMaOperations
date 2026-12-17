@@ -23,6 +23,7 @@ const COMMON: CatalogTool[] = [
   { name: "Midjourney", category: "image" },
   { name: "Firefly", category: "image" },
   { name: "Canva", category: "image" },
+  { name: "D5 Render", category: "image" },
   { name: "Read AI", category: "meetings" },
   { name: "Monday", category: "workspace" },
   { name: "Google Drive", category: "workspace" },
@@ -64,7 +65,7 @@ export const categoryOf = (name: string): ToolCategory => KNOWN[toolKey(name)] ?
 /** App icons shipped in /public/tool-icons (no outside requests). The first name that matches a tool's words wins. */
 const ICONS: [string, string][] = [
   ["claude", "claude"], ["chatgpt", "chatgpt"], ["gemini", "gemini"], ["copilot", "copilot"], ["perplexity", "perplexity"], ["notebooklm", "notebooklm"],
-  ["midjourney", "midjourney"], ["firefly", "firefly"], ["canva", "canva"], ["read ai", "read-ai"],
+  ["midjourney", "midjourney"], ["firefly", "firefly"], ["canva", "canva"], ["d5", "d5"], ["read ai", "read-ai"],
   ["monday", "monday"], ["notion", "notion"], ["veras", "veras"], ["lookx", "lookx"], ["krea", "krea"], ["magnific", "magnific"], ["comfyui", "comfyui"],
   ["kling", "kling"], ["runway", "runway"], ["otter.ai", "otter"], ["google drive", "google-drive"], ["google docs", "google-docs"], ["google slides", "google-slides"], ["google meet", "google-meet"], ["gmail", "gmail"], ["google calendar", "google-calendar"],
   ["google sheets", "google-sheets"], ["revit", "revit"],

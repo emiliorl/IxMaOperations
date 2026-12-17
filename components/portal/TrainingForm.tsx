@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, CheckCircle2, Loader2 } from "lucide-react";
 import { submitTeamNeeds, type FormState } from "@/app/[locale]/portal/actions";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
 import { GAP_OPTIONS, LEARN_OPTIONS } from "@/lib/portal/team-needs";
 import type { NeedsRow } from "@/lib/portal/team-tools-queries";
+import { clearDraft, readDraft, useFormDraft, type Draft } from "./useFormDraft";
 
 export interface TrainingTeam {
   id: string;
@@ -26,11 +27,13 @@ function Q({ label, help, children }: { label: string; help?: string; children: 
 }
 
 /** The team part: what they hope to achieve, where the team falls short, where this person struggles, what they want to learn. All optional. */
-function NeedsFields({ teams, initial }: { teams: TrainingTeam[]; initial: NeedsRow | null }) {
+function NeedsFields({ teams, initial, draft }: { teams: TrainingTeam[]; initial: NeedsRow | null; draft: Draft | null }) {
   const t = useTranslations("Tools");
-  const [comfort, setComfort] = useState<string>(initial?.comfort ? String(initial.comfort) : "");
-  const [gaps, setGaps] = useState<string[]>(initial?.gaps ?? []);
-  const [learn, setLearn] = useState<string[]>(initial?.learn ?? []);
+  /** A saved draft (newer than what was sent) wins over the answer already on file. */
+  const text = (name: string, saved: string | undefined) => (draft ? (draft[name]?.[0] ?? "") : (saved ?? ""));
+  const [comfort, setComfort] = useState<string>(() => (draft ? (draft.needs_comfort?.[0] ?? "") : initial?.comfort ? String(initial.comfort) : ""));
+  const [gaps, setGaps] = useState<string[]>(() => (draft ? (draft.needs_gaps ?? []) : (initial?.gaps ?? [])));
+  const [learn, setLearn] = useState<string[]>(() => (draft ? (draft.needs_learn ?? []) : (initial?.learn ?? [])));
   const flip = (set: (f: (p: string[]) => string[]) => void, value: string) => set((p) => (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]));
   const ticks = (name: string, options: readonly string[], list: string[], set: (f: (p: string[]) => string[]) => void, label: (o: string) => string) => (
     <div className="flex flex-wrap gap-2">
@@ -83,26 +86,26 @@ function NeedsFields({ teams, initial }: { teams: TrainingTeam[]; initial: Needs
       </Q>
 
       <Q label={t("goalsLabel")} help={t("goalsHelp")}>
-        <Textarea name="needs_goals" rows={3} maxLength={2000} defaultValue={initial?.goals ?? ""} placeholder={t("goalsPlaceholder")} aria-label={t("goalsLabel")} />
+        <Textarea name="needs_goals" rows={3} maxLength={2000} defaultValue={text("needs_goals", initial?.goals)} placeholder={t("goalsPlaceholder")} aria-label={t("goalsLabel")} />
       </Q>
 
       <Q label={t("gapsLabel")} help={t("gapsHelp")}>
         {ticks("needs_gaps", GAP_OPTIONS, gaps, setGaps, (o) => t(`gapOption.${o}`))}
-        <Textarea name="needs_gapNote" rows={2} maxLength={2000} defaultValue={initial?.gapNote ?? ""} placeholder={t("gapNotePlaceholder")} aria-label={t("gapsLabel")} />
+        <Textarea name="needs_gapNote" rows={2} maxLength={2000} defaultValue={text("needs_gapNote", initial?.gapNote)} placeholder={t("gapNotePlaceholder")} aria-label={t("gapsLabel")} />
       </Q>
 
       <Q label={t("struggleLabel")} help={t("struggleHelp")}>
-        <Textarea name="needs_struggles" rows={3} maxLength={2000} defaultValue={initial?.struggles ?? ""} aria-label={t("struggleLabel")} />
+        <Textarea name="needs_struggles" rows={3} maxLength={2000} defaultValue={text("needs_struggles", initial?.struggles)} aria-label={t("struggleLabel")} />
       </Q>
 
       <Q label={t("learnLabel")}>
         {ticks("needs_learn", LEARN_OPTIONS, learn, setLearn, (o) => t(`learnOption.${o}`))}
-        <Textarea name="needs_learnNote" rows={2} maxLength={2000} defaultValue={initial?.learnNote ?? ""} placeholder={t("learnNotePlaceholder")} aria-label={t("learnLabel")} />
+        <Textarea name="needs_learnNote" rows={2} maxLength={2000} defaultValue={text("needs_learnNote", initial?.learnNote)} placeholder={t("learnNotePlaceholder")} aria-label={t("learnLabel")} />
       </Q>
 
       {teams.length > 1 && (
         <Q label={t("teamLabel")}>
-          <select name="needs_department" defaultValue={initial?.departmentId ?? ""} className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100" aria-label={t("teamLabel")}>
+          <select name="needs_department" defaultValue={draft ? (draft.needs_department?.[0] ?? "") : (initial?.departmentId ?? "")} className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100" aria-label={t("teamLabel")}>
             <option value="">{t("teamNone")}</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
@@ -117,9 +120,25 @@ function NeedsFields({ teams, initial }: { teams: TrainingTeam[]; initial: Needs
   );
 }
 
-export function TrainingForm({ locale, projectSlug, teams, initial, backHref, toolsHref }: { locale: string; projectSlug: string; teams: TrainingTeam[]; initial: NeedsRow | null; backHref: string; toolsHref: string }) {
+export function TrainingForm({ locale, projectSlug, userId, teams, initial, backHref, toolsHref }: { locale: string; projectSlug: string; userId: string; teams: TrainingTeam[]; initial: NeedsRow | null; backHref: string; toolsHref: string }) {
   const t = useTranslations("Tools");
   const [state, action, pending] = useActionState<FormState, FormData>(submitTeamNeeds, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const draftKey = `training-draft:${projectSlug}:${userId}`;
+  const [draft, setDraft] = useState<{ id: number; values: Draft | null }>({ id: 0, values: null });
+  useFormDraft(draftKey, formRef, !state.ok);
+  // Bring back what the person had typed before a refresh or a closed tab.
+  useEffect(() => {
+    const saved = readDraft(draftKey);
+    if (saved) setDraft({ id: 1, values: saved });
+  }, [draftKey]);
+  useEffect(() => {
+    if (state.ok) clearDraft(draftKey);
+  }, [state.ok, draftKey]);
+  const startOver = () => {
+    clearDraft(draftKey);
+    setDraft((d) => ({ id: d.id + 1, values: null }));
+  };
 
   // Sent by hand rather than as the form's `action`: React clears a form after its action runs, which would
   // wipe everything the person typed if the server answered with an error.
@@ -148,10 +167,18 @@ export function TrainingForm({ locale, projectSlug, teams, initial, backHref, to
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form ref={formRef} onSubmit={submit} className="space-y-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="projectSlug" value={projectSlug} />
-      <NeedsFields teams={teams} initial={initial} />
+      {draft.values && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
+          {t("draftRestored")}
+          <button type="button" onClick={startOver} className="underline underline-offset-4 hover:text-emerald-100">
+            {t("draftClear")}
+          </button>
+        </p>
+      )}
+      <NeedsFields key={draft.id} teams={teams} initial={initial} draft={draft.values} />
       {state.error && (
         <p role="alert" className="text-xs text-red-400">
           {state.error === "invalid" ? t("errorNeedsInvalid") : state.error === "denied" ? t("errorDenied") : state.error === "rate" ? t("errorRate") : t("errorGeneric")}

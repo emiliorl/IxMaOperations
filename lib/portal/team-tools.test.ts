@@ -20,13 +20,13 @@ describe("team tools", () => {
   });
 
   it("falls back to safe defaults for unknown choices but rejects a bad state", () => {
-    const ok = toolEntryInput.safeParse({ name: "X", state: "using", kind: "zzz", plan: "zzz", link: "", use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", departmentId: "", problemIds: [] });
+    const ok = toolEntryInput.safeParse({ name: "X", state: "using", kind: "zzz", plan: "zzz", link: "", use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", frequency: "", departmentId: "", problemIds: [] });
     expect(ok.success && ok.data.kind).toBe("app");
-    expect(toolEntryInput.safeParse({ name: "X", state: "nope", link: "", use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", departmentId: "", problemIds: [] }).success).toBe(false);
+    expect(toolEntryInput.safeParse({ name: "X", state: "nope", link: "", use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", frequency: "", departmentId: "", problemIds: [] }).success).toBe(false);
   });
 
   it("round-trips stored details and survives garbage", () => {
-    const entry = toolEntryInput.parse({ name: "Claude", state: "using", kind: "app", plan: "paid", link: "claude.ai", use: "u", connectsTo: "Drive", expectation: "e", stopReasons: [], stopNote: "", untapped: "", departmentId: "", problemIds: [id] });
+    const entry = toolEntryInput.parse({ name: "Claude", state: "using", kind: "app", plan: "paid", link: "claude.ai", use: "u", connectsTo: "Drive", expectation: "e", stopReasons: [], stopNote: "", untapped: "", frequency: "", departmentId: "", problemIds: [id] });
     const back = parseDetails(storedDetails(entry, [id]));
     expect(back).toMatchObject({ name: "Claude", link: "https://claude.ai/", connectsTo: "Drive", problemIds: [id] });
     expect(parseDetails("not json").name).toBe("");
@@ -34,7 +34,7 @@ describe("team tools", () => {
   });
 
   it("keeps the reasons only for a tool that was dropped", () => {
-    const base = { name: "D5", kind: "app", plan: "unknown", link: "", use: "renders", connectsTo: "", expectation: "", stopReasons: ["cost", "quality"], stopNote: "muy lento", untapped: "", departmentId: "", problemIds: [] };
+    const base = { name: "D5", kind: "app", plan: "unknown", link: "", use: "renders", connectsTo: "", expectation: "", stopReasons: ["cost", "quality"], stopNote: "muy lento", untapped: "", frequency: "", departmentId: "", problemIds: [] };
     const former = parseDetails(storedDetails(toolEntryInput.parse({ ...base, state: "former" }), []));
     expect(former).toMatchObject({ stopReasons: ["cost", "quality"], stopNote: "muy lento" });
     const using = parseDetails(storedDetails(toolEntryInput.parse({ ...base, state: "using" }), []));
@@ -51,6 +51,14 @@ describe("team tools", () => {
     for (const state of ["wish", "former"]) expect(parseDetails(storedDetails(toolEntryInput.parse({ ...base, state }), [])).untapped).toBe("");
     const { get, all } = fields({ name_0: "Monday", untapped_0: "tableros" });
     expect(readToolRows(["0"], get, all)[0].untapped).toBe("tableros");
+  });
+
+  it("keeps how often a tool is used only for tools in use, and ignores unknown values", () => {
+    const base = { name: "Claude", kind: "app", plan: "unknown", link: "", use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", frequency: "weekly", departmentId: "", problemIds: [] };
+    expect(parseDetails(storedDetails(toolEntryInput.parse({ ...base, state: "using" }), [])).frequency).toBe("weekly");
+    expect(parseDetails(storedDetails(toolEntryInput.parse({ ...base, state: "former" }), [])).frequency).toBe("");
+    expect(toolEntryInput.parse({ ...base, state: "using", frequency: "zzz" }).frequency).toBe("");
+    expect(parseDetails(JSON.stringify({ frequency: "zzz" })).frequency).toBe("");
   });
 
   it("groups the same tool however it is written", () => {

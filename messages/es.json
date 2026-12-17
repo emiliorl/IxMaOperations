@@ -1412,6 +1412,17 @@
     }
   },
   "Tools": {
+    "frequencyLabel": "¿Con qué frecuencia la usas?",
+    "frequency": {"daily": "A diario", "weekly": "Cada semana", "rarely": "Rara vez"},
+    "draftRestored": "Recuperamos lo que habías escrito.",
+    "draftClear": "Empezar de cero",
+    "copySummary": "Copiar resumen",
+    "copied": "Copiado",
+    "respProgress": "Quién ha respondido",
+    "respProgressTools": "Herramientas: {a} de {b}",
+    "respProgressNeeds": "Capacitación: {a} de {b}",
+    "respMissingTools": "Faltan herramientas",
+    "respMissingNeeds": "Falta capacitación",
     "untappedLabel": "¿Qué sientes que no le sacas provecho?",
     "untappedHelp": "Funciones o usos que sabes que existen y no aprovechas, o que no sabes si existen.",
     "untappedPlaceholder": "Ej.: no usamos las automatizaciones ni los tableros",

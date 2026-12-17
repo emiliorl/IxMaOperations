@@ -14,6 +14,9 @@ export type ToolKindChoice = (typeof TOOL_KINDS)[number];
 /** Why a team stopped using a tool: a few quick reasons, plus a free note. */
 export const STOP_REASONS = ["cost", "not_working", "found_better", "quality", "no_time", "team_change"] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
+/** How often someone uses a tool they use. */
+export const FREQUENCIES = ["daily", "weekly", "rarely"] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
 export const TOOL_PLANS = ["free", "paid", "unknown"] as const;
 export type ToolPlan = (typeof TOOL_PLANS)[number];
 
@@ -50,6 +53,7 @@ export const toolEntryInput = z.object({
   stopReasons: z.array(z.enum(STOP_REASONS)).max(STOP_REASONS.length),
   stopNote: clip(1500),
   untapped: clip(1500),
+  frequency: z.union([z.enum(FREQUENCIES), z.literal("")]).catch(""),
   departmentId: z.union([z.string().uuid(), z.literal("")]),
   problemIds: z.array(z.string().uuid()).max(MAX_PROBLEMS_PER_TOOL),
 });
@@ -65,6 +69,8 @@ export interface ToolDetails {
   stopNote: string;
   /** What they feel they do not get the most out of (only asked of tools they use). */
   untapped: string;
+  /** How often they use it (only asked of tools they use); empty = not said. */
+  frequency: Frequency | "";
   problemIds: string[];
 }
 
@@ -80,6 +86,7 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
     stopReasons: entry.state === "former" ? Array.from(new Set(entry.stopReasons)) : [],
     stopNote: entry.state === "former" ? entry.stopNote : "",
     untapped: entry.state === "using" || entry.state === "connected" ? entry.untapped : "",
+    frequency: entry.state === "using" || entry.state === "connected" ? entry.frequency : "",
     problemIds,
   };
   return JSON.stringify(details);
@@ -87,7 +94,7 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
 
 /** Reads stored details back; anything unreadable gives an empty entry rather than an error. */
 export function parseDetails(raw: string | null): ToolDetails {
-  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", problemIds: [] };
+  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", frequency: "", problemIds: [] };
   if (!raw) return empty;
   try {
     const v = JSON.parse(raw) as Partial<ToolDetails>;
@@ -101,6 +108,7 @@ export function parseDetails(raw: string | null): ToolDetails {
       stopReasons: Array.isArray(v.stopReasons) ? v.stopReasons.filter((x): x is StopReason => (STOP_REASONS as readonly unknown[]).includes(x)) : [],
       stopNote: str(v.stopNote),
       untapped: str(v.untapped),
+      frequency: (FREQUENCIES as readonly unknown[]).includes(v.frequency) ? (v.frequency as Frequency) : "",
       problemIds: Array.isArray(v.problemIds) ? v.problemIds.filter((x): x is string => typeof x === "string") : [],
     };
   } catch {
@@ -129,6 +137,7 @@ export function readToolRows(rows: string[], get: (name: string) => string, all:
       stopReasons: all(`stopReasons_${n}`),
       stopNote: get(`stopNote_${n}`),
       untapped: get(`untapped_${n}`),
+      frequency: get(`frequency_${n}`),
       departmentId: get(`department_${n}`),
       problemIds: all(`problems_${n}`),
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   Bot,
@@ -26,7 +26,8 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
 import { CONNECTION_SUGGESTIONS, categoryOf, iconFor, problemsForTool, sameTool, toolTiles, type ToolCategory } from "@/lib/portal/tool-catalog";
-import { STOP_REASONS, TOOL_KINDS, TOOL_PLANS, TOOL_STATES, TOOL_SUGGESTIONS, toolKey } from "@/lib/portal/team-tools";
+import { clearDraft, readDraft, useFormDraft, type Draft } from "./useFormDraft";
+import { FREQUENCIES, STOP_REASONS, TOOL_KINDS, TOOL_PLANS, TOOL_STATES, TOOL_SUGGESTIONS, toolKey } from "@/lib/portal/team-tools";
 
 export interface ToolTeam {
   id: string;
@@ -117,7 +118,9 @@ function ToolCard({
   onName,
   onRemove,
   removable,
+  initial,
 }: {
+  initial: Draft | null;
   card: CardData;
   teams: ToolTeam[];
   problems: ToolProblem[];
@@ -128,9 +131,12 @@ function ToolCard({
   const t = useTranslations("Tools");
   const n = card.n;
   const field = (name: string) => `${name}_${n}`;
-  const [state, setState] = useState<(typeof TOOL_STATES)[number]>("using");
-  const [connects, setConnects] = useState("");
-  const [reasons, setReasons] = useState<string[]>([]);
+  /** A value saved in the draft, if this card was restored from one. */
+  const d = (name: string) => initial?.[`${name}_${n}`]?.[0] ?? "";
+  const [state, setState] = useState<(typeof TOOL_STATES)[number]>(() => (TOOL_STATES as readonly string[]).includes(d("state")) ? (d("state") as (typeof TOOL_STATES)[number]) : "using");
+  const [connects, setConnects] = useState(() => d("connectsTo"));
+  const [reasons, setReasons] = useState<string[]>(() => initial?.[`stopReasons_${n}`] ?? []);
+  const [frequency, setFrequency] = useState<string>(() => d("frequency"));
   const [picked, setPicked] = useState<string[]>(card.picked);
   const suggested = useMemo(() => problemsForTool(card.name, problems), [card.name, problems]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -192,7 +198,7 @@ function ToolCard({
       </div>
 
       <Q label={former ? t("useLabelFormer") : t("useLabel")}>
-        <Textarea name={field("use")} rows={2} maxLength={1500} placeholder={t("usePlaceholder")} aria-label={t("useLabel")} />
+        <Textarea name={field("use")} defaultValue={d("use")} rows={2} maxLength={1500} placeholder={t("usePlaceholder")} aria-label={t("useLabel")} />
       </Q>
 
       {former && (
@@ -217,7 +223,7 @@ function ToolCard({
           {reasons.map((r) => (
             <input key={r} type="hidden" name={field("stopReasons")} value={r} />
           ))}
-          <Textarea name={field("stopNote")} rows={2} maxLength={1500} placeholder={t("whyStoppedPlaceholder")} aria-label={t("whyStoppedLabel")} />
+          <Textarea name={field("stopNote")} defaultValue={d("stopNote")} rows={2} maxLength={1500} placeholder={t("whyStoppedPlaceholder")} aria-label={t("whyStoppedLabel")} />
         </Q>
       )}
 
@@ -252,8 +258,27 @@ function ToolCard({
       )}
 
       {inUse && (
+        <Q label={t("frequencyLabel")}>
+          <div className="flex flex-wrap gap-2">
+            {FREQUENCIES.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={frequency === f}
+                onClick={() => setFrequency((cur) => (cur === f ? "" : f))}
+                className={`rounded-md border px-3 py-1.5 text-xs transition-colors ${frequency === f ? "border-zinc-300 bg-zinc-100 text-zinc-900" : "border-zinc-800 text-zinc-300 hover:border-zinc-500"}`}
+              >
+                {t(`frequency.${f}`)}
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name={field("frequency")} value={frequency} />
+        </Q>
+      )}
+
+      {inUse && (
         <Q label={t("untappedLabel")} help={t("untappedHelp")}>
-          <Textarea name={field("untapped")} rows={2} maxLength={1500} placeholder={t("untappedPlaceholder")} aria-label={t("untappedLabel")} />
+          <Textarea name={field("untapped")} defaultValue={d("untapped")} rows={2} maxLength={1500} placeholder={t("untappedPlaceholder")} aria-label={t("untappedLabel")} />
         </Q>
       )}
 
@@ -284,20 +309,20 @@ function ToolCard({
         <summary className="cursor-pointer text-sm font-medium text-zinc-100">{t("moreDetails")}</summary>
         <div className="mt-4 space-y-5">
           <Q label={t("kindLabel")}>
-            <Radios name={field("kind")} defaultValue="app" options={TOOL_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />
+            <Radios name={field("kind")} defaultValue={d("kind") || "app"} options={TOOL_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />
           </Q>
           <Q label={t("linkLabel")} help={t("linkHelp")}>
-            <Input name={field("link")} maxLength={500} inputMode="url" placeholder="https://" aria-label={t("linkLabel")} />
+            <Input name={field("link")} defaultValue={d("link")} maxLength={500} inputMode="url" placeholder="https://" aria-label={t("linkLabel")} />
           </Q>
           <Q label={t("planLabel")}>
-            <Radios name={field("plan")} options={TOOL_PLANS.map((p) => ({ value: p, label: t(`plan.${p}`) }))} />
+            <Radios name={field("plan")} defaultValue={d("plan")} options={TOOL_PLANS.map((p) => ({ value: p, label: t(`plan.${p}`) }))} />
           </Q>
           <Q label={t("expectationLabel")} help={t("expectationHelp")}>
-            <Textarea name={field("expectation")} rows={2} maxLength={1500} aria-label={t("expectationLabel")} />
+            <Textarea name={field("expectation")} defaultValue={d("expectation")} rows={2} maxLength={1500} aria-label={t("expectationLabel")} />
           </Q>
           {teams.length > 1 && (
             <Q label={t("teamLabel")}>
-              <select name={field("department")} defaultValue="" className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100" aria-label={t("teamLabel")}>
+              <select name={field("department")} defaultValue={d("department")} className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100" aria-label={t("teamLabel")}>
                 <option value="">{t("teamNone")}</option>
                 {teams.map((team) => (
                   <option key={team.id} value={team.id}>
@@ -331,11 +356,33 @@ function ToolCard({
   );
 }
 
-export function ToolsForm({ locale, projectSlug, teams, problems, backHref, nextHref }: { locale: string; projectSlug: string; teams: ToolTeam[]; problems: ToolProblem[]; backHref: string; nextHref: string }) {
+export function ToolsForm({ locale, projectSlug, userId, teams, problems, backHref, nextHref }: { locale: string; projectSlug: string; userId: string; teams: ToolTeam[]; problems: ToolProblem[]; backHref: string; nextHref: string }) {
   const t = useTranslations("Tools");
   const [state, action, pending] = useActionState<FormState, FormData>(submitTeamTools, {});
   const [cards, setCards] = useState<CardData[]>([{ n: 0, name: "", picked: [] }]);
   const next = useRef(1);
+  const formRef = useRef<HTMLFormElement>(null);
+  const draftKey = `tools-draft:${projectSlug}:${userId}`;
+  const [restored, setRestored] = useState<{ id: number; values: Draft | null }>({ id: 0, values: null });
+  useFormDraft(draftKey, formRef, !state.ok);
+  // Bring back what the person had typed before a refresh or a closed tab.
+  useEffect(() => {
+    const saved = readDraft(draftKey);
+    const rows = (saved?.rows ?? []).filter((r) => /^\d{1,3}$/.test(r));
+    if (!saved || rows.length === 0) return;
+    next.current = Math.max(...rows.map(Number)) + 1;
+    setCards(rows.map((r) => ({ n: Number(r), name: saved[`name_${r}`]?.[0] ?? "", picked: saved[`problems_${r}`] ?? [] })));
+    setRestored({ id: 1, values: saved });
+  }, [draftKey]);
+  useEffect(() => {
+    if (state.ok) clearDraft(draftKey);
+  }, [state.ok, draftKey]);
+  const startOver = () => {
+    clearDraft(draftKey);
+    next.current = 1;
+    setCards([{ n: 0, name: "", picked: [] }]);
+    setRestored((r) => ({ id: r.id + 1, values: null }));
+  };
   const tiles = useMemo(() => toolTiles(problems), [problems]);
 
   const added = (name: string) => cards.some((c) => toolKey(c.name) === toolKey(name));
@@ -390,9 +437,17 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref, next
   const filled = cards.filter((c) => c.name.trim()).length;
 
   return (
-    <form onSubmit={submit} className="space-y-8">
+    <form ref={formRef} onSubmit={submit} className="space-y-8">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="projectSlug" value={projectSlug} />
+      {restored.values && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
+          {t("draftRestored")}
+          <button type="button" onClick={startOver} className="underline underline-offset-4 hover:text-emerald-100">
+            {t("draftClear")}
+          </button>
+        </p>
+      )}
       <datalist id="tool-suggestions">
         {TOOL_SUGGESTIONS.map((s) => (
           <option key={s} value={s} />
@@ -437,7 +492,8 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref, next
       <ul className="space-y-4">
         {cards.map((card) => (
           <ToolCard
-            key={card.n}
+            key={`${card.n}-${restored.id}`}
+            initial={restored.values}
             card={card}
             teams={teams}
             problems={problems}

@@ -50,7 +50,7 @@ describe("tool catalog", () => {
     expect(iconFor("Photoshop / Firefly")).toBe("/tool-icons/firefly.png");
     expect(iconFor("Veras Pro")).not.toBeNull();expect(iconFor("Verasco")).toBeNull();
     expect(iconFor("Algo raro")).toBeNull();
-    for (const name of ["Claude", "ChatGPT", "Gemini", "Copilot", "Perplexity", "NotebookLM", "Midjourney", "Firefly", "Canva", "Read AI", "Monday", "Notion AI", "Veras", "LookX AI", "Krea AI", "Magnific AI", "ComfyUI", "Kling", "Runway", "Otter.ai", "Google Drive", "Gmail", "Google Calendar", "Google Sheets", "Google Docs", "Google Slides", "Google Meet", "Revit"]) {
+    for (const name of ["Claude", "ChatGPT", "Gemini", "Copilot", "Perplexity", "NotebookLM", "Midjourney", "Firefly", "Canva", "D5 Render", "Read AI", "Monday", "Notion AI", "Veras", "LookX AI", "Krea AI", "Magnific AI", "ComfyUI", "Kling", "Runway", "Otter.ai", "Google Drive", "Gmail", "Google Calendar", "Google Sheets", "Google Docs", "Google Slides", "Google Meet", "Revit"]) {
       const src = iconFor(name);
       expect(src, name).not.toBeNull();
       expect(fs.existsSync(`public${src}`), name).toBe(true);

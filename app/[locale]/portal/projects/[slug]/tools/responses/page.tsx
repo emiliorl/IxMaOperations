@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BackLink } from "@/components/portal/BackLink";
+import { CopyButton } from "@/components/portal/CopyButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { requireUser } from "@/lib/portal/auth";
 import { getProjectDetail } from "@/lib/portal/queries";
@@ -36,7 +37,7 @@ export default async function ToolsResponsesPage(props: { params: Promise<{ loca
   const entry = (r: ToolRow, showTool: boolean) => (
     <li key={r.id} className="space-y-1 border-t border-zinc-800 pt-3 text-sm text-zinc-300 first:border-t-0 first:pt-0">
       <p className="text-xs text-zinc-500">
-        {[showTool ? r.name : teamOf(r), r.userName, t(`state.${r.state}`), t(`kind.${r.kind}`), t(`plan.${r.plan}`), dateFmt.format(new Date(r.createdAt))].filter(Boolean).join(" · ")}
+        {[showTool ? r.name : teamOf(r), r.userName, t(`state.${r.state}`), t(`kind.${r.kind}`), r.frequency && t(`frequency.${r.frequency}`), t(`plan.${r.plan}`), dateFmt.format(new Date(r.createdAt))].filter(Boolean).join(" · ")}
       </p>
       {r.use && <p className="whitespace-pre-wrap break-words"><span className="text-zinc-500">{t("useLabelShort")}: </span>{r.use}</p>}
       {r.state === "former" && (r.stopReasons.length > 0 || r.stopNote) && (
@@ -100,6 +101,58 @@ export default async function ToolsResponsesPage(props: { params: Promise<{ loca
     );
   };
 
+  // Who has answered what, per team: the people with that team's folder (people with every folder are not counted).
+  const answeredTools = new Set(rows.map((r) => r.userId));
+  const answeredNeeds = new Set(needs.map((r) => r.userId));
+  const progress = project.departments
+    .map((d) => ({ name: d.name, people: project.team.filter((m) => !m.allDepartments && m.departmentIds.includes(d.id)) }))
+    .filter((x) => x.people.length > 0)
+    .map((x) => ({
+      ...x,
+      tools: x.people.filter((p) => answeredTools.has(p.userId)).length,
+      needs: x.people.filter((p) => answeredNeeds.has(p.userId)).length,
+      missingTools: x.people.filter((p) => !answeredTools.has(p.userId)).map((p) => p.name),
+      missingNeeds: x.people.filter((p) => !answeredNeeds.has(p.userId)).map((p) => p.name),
+    }));
+
+  /** Everything as plain text, team by team, to paste into the training plan. */
+  const summaryText = teams
+    .map((team) => {
+      const lines: string[] = [`# ${team}`];
+      const n = needs.filter((r) => needsTeam(r) === team);
+      if (n.length > 0) {
+        const tally = (pick: (r: NeedsRow) => string[], options: readonly string[], key: "gapOption" | "learnOption") =>
+          options.map((o) => [o, n.filter((r) => pick(r).includes(o)).length] as const).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).map(([o, c]) => `${t(`${key}.${o}` as "gapOption.start")} (${c})`).join("; ");
+        const scores = n.map((r) => r.comfort).filter((v): v is number => v !== null);
+        lines.push(`## ${t("respNeedsTitle")} · ${t("respAnswers", { n: n.length })}${scores.length > 0 ? ` · ${t("respComfortAvg", { v: (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) })}` : ""}`);
+        const gaps = tally((r) => r.gaps, GAP_OPTIONS, "gapOption");
+        const learn = tally((r) => r.learn, LEARN_OPTIONS, "learnOption");
+        if (gaps) lines.push(`${t("respGaps")}: ${gaps}`);
+        if (learn) lines.push(`${t("respLearn")}: ${learn}`);
+        for (const r of n) {
+          const said = ([["respGoals", r.goals], ["respGapNote", r.gapNote], ["respStruggles", r.struggles], ["respLearnNote", r.learnNote]] as const).filter(([, v]) => v).map(([k, v]) => `${t(k)}: ${v}`);
+          if (said.length > 0) lines.push(`- ${r.userName}${r.comfort !== null ? ` (${t("comfortShort")} ${r.comfort}/5)` : ""}: ${said.join(" | ")}`);
+        }
+      }
+      const tl = rows.filter((r) => teamOf(r) === team);
+      if (tl.length > 0) {
+        lines.push(`## ${t("toolsSectionTitle")}`);
+        for (const r of tl) {
+          const bits = [
+            r.use && `${t("useLabelShort")}: ${r.use}`,
+            r.connectsTo && `${r.state === "wish" ? t("connectsToWishShort") : t("connectsToShort")}: ${r.connectsTo}`,
+            r.untapped && `${t("untappedShort")}: ${r.untapped}`,
+            r.expectation && `${t("expectationShort")}: ${r.expectation}`,
+            r.state === "former" && [...r.stopReasons.map((x) => t(`stopReason.${x}`)), r.stopNote].filter(Boolean).length > 0 && `${t("whyStoppedShort")}: ${[...r.stopReasons.map((x) => t(`stopReason.${x}`)), r.stopNote].filter(Boolean).join("; ")}`,
+            r.problemIds.length > 0 && `${t("problemsShort")}: ${r.problemIds.map((id) => problemLabel.get(id) ?? "—").join(", ")}`,
+          ].filter(Boolean);
+          lines.push(`- ${r.name} · ${[t(`state.${r.state}`), r.frequency && t(`frequency.${r.frequency}`), r.userName].filter(Boolean).join(" · ")}${bits.length > 0 ? `: ${bits.join(" | ")}` : ""}`);
+        }
+      }
+      return lines.join("\n");
+    })
+    .join("\n\n");
+
   return (
     <div className="py-10 md:py-14">
       <div className="container mx-auto max-w-4xl space-y-10 px-6">
@@ -108,6 +161,25 @@ export default async function ToolsResponsesPage(props: { params: Promise<{ loca
         </BackLink>
         <SectionHeader as="h1" index="00" label={t("eyebrow")} title={t("respTitle")} description={t("respIntro")} />
         {rows.length === 0 && needs.length === 0 && <p className="text-sm text-zinc-400">{t("respNone")}</p>}
+        {summaryText && <CopyButton text={summaryText} label={t("copySummary")} doneLabel={t("copied")} />}
+
+        {progress.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-500">{t("respProgress")}</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {progress.map((x) => (
+                <div key={x.name} className="space-y-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4">
+                  <p className="text-sm font-semibold text-white">{x.name}</p>
+                  <p className="text-xs text-zinc-300">
+                    {t("respProgressTools", { a: x.tools, b: x.people.length })} · {t("respProgressNeeds", { a: x.needs, b: x.people.length })}
+                  </p>
+                  {x.missingTools.length > 0 && <p className="text-xs text-amber-300/90"><span className="text-zinc-500">{t("respMissingTools")}: </span>{x.missingTools.join(", ")}</p>}
+                  {x.missingNeeds.length > 0 && <p className="text-xs text-amber-300/90"><span className="text-zinc-500">{t("respMissingNeeds")}: </span>{x.missingNeeds.join(", ")}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {tools.length > 0 && (
           <section className="space-y-4">

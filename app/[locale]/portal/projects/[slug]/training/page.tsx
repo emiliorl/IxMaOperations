@@ -36,7 +36,7 @@ export default async function TrainingPage(props: { params: Promise<{ locale: st
             {t("seeResponses")}
           </Link>
         )}
-        <TrainingForm locale={locale} projectSlug={slug} teams={teams} initial={mine[0] ?? null} backHref={`/portal/projects/${slug}`} toolsHref={`/portal/projects/${slug}/tools`} />
+        <TrainingForm locale={locale} projectSlug={slug} userId={user.id} teams={teams} initial={mine[0] ?? null} backHref={`/portal/projects/${slug}`} toolsHref={`/portal/projects/${slug}/tools`} />
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ export default async function ToolsPage(props: { params: Promise<{ locale: strin
           </Link>
         )}
 
-        <ToolsForm locale={locale} projectSlug={slug} teams={teams} problems={problems} backHref={`/portal/projects/${slug}`} nextHref={`/portal/projects/${slug}/training`} />
+        <ToolsForm locale={locale} projectSlug={slug} userId={user.id} teams={teams} problems={problems} backHref={`/portal/projects/${slug}`} nextHref={`/portal/projects/${slug}/training`} />
 
         {mine.length > 0 && (
           <section className="space-y-3 border-t border-zinc-800 pt-8">
