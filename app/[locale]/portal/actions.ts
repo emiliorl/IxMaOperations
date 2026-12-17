@@ -15,6 +15,7 @@ import { localDate } from "@/lib/tz";
 import { askAboutProblem, cleanAnswers, followupRowInput, hasAnyAnswer, readMeasureFields, storedFeedback } from "@/lib/portal/followup";
 import { parseGroupScope } from "@/lib/portal/solution-groups";
 import { toolKind, toolOptions } from "@/lib/portal/tools";
+import { readToolRows, storedDetails } from "@/lib/portal/team-tools";
 import { measuresFor } from "@/lib/portal/measures";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
@@ -1174,4 +1175,62 @@ export async function submitFollowups(_prev: FormState, formData: FormData): Pro
   );
   if (error) return { error: classify(error) };
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- AI tools each team uses
+
+/**
+ * The "AI tools" form: one submit for every tool the person listed (a card per tool, fields named `<field>_<n>`,
+ * `rows` lists the n). Cards without a tool name are skipped. Linking a tool to problems is optional, and only
+ * problems the person can see are kept. The details are encrypted; row-level security makes sure the team
+ * folder is one the person can open.
+ */
+export async function submitTeamTools(_prev: FormState, formData: FormData): Promise<FormState> {
+  const locale = pickLocale(formData.get("locale"));
+  const { supabase, user } = await requireUser(locale);
+  const slug = text(formData, "projectSlug");
+  if (!SLUG.test(slug)) return { error: "invalid" };
+
+  const strings = (name: string) => formData.getAll(name).filter((v): v is string => typeof v === "string");
+  const entries = readToolRows(strings("rows"), (name) => text(formData, name), strings);
+  if (entries.length === 0) return { error: "invalid" };
+
+  const limit = await checkRateLimit("portal-team-tools", user.id, 20, 3600);
+  if (!limit.allowed) return { error: "rate" };
+
+  const { data: project } = await supabase.from("projects").select("id").eq("slug", slug).maybeSingle();
+  if (!project) return { error: "denied" };
+
+  // Only problems this person can see come back; anything else is dropped from the link.
+  const wanted = Array.from(new Set(entries.flatMap((e) => e.problemIds)));
+  const visible = new Set<string>();
+  if (wanted.length > 0) {
+    const { data: items } = await supabase.from("project_milestones").select("id").eq("project_id", project.id).in("id", wanted);
+    for (const i of items ?? []) visible.add(i.id as string);
+  }
+
+  const { error } = await supabase.from("team_tools").insert(
+    entries.map((e) => ({
+      project_id: project.id,
+      department_id: e.departmentId || null,
+      user_id: user.id,
+      state: e.state,
+      kind: e.kind,
+      plan: e.plan,
+      details: encryptField(storedDetails(e, e.problemIds.filter((id) => visible.has(id)))),
+    }))
+  );
+  if (error) return { error: classify(error) };
+  return { ok: true };
+}
+
+/** Removes one tool the person listed (the owner can remove any). To change an entry, remove it and add it again. */
+export async function removeTeamTool(formData: FormData): Promise<void> {
+  const locale = pickLocale(formData.get("locale"));
+  const { supabase } = await requireUser(locale);
+  const slug = text(formData, "projectSlug");
+  const id = text(formData, "toolId");
+  const back = SLUG.test(slug) ? `/portal/projects/${slug}/tools` : "/portal";
+  if (/^[0-9a-f-]{36}$/i.test(id)) await supabase.from("team_tools").delete().eq("id", id);
+  return redirect({ href: back, locale });
 }
