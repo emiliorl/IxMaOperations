@@ -16,6 +16,7 @@ import { askAboutProblem, cleanAnswers, followupRowInput, hasAnyAnswer, readMeas
 import { parseGroupScope } from "@/lib/portal/solution-groups";
 import { toolKind, toolOptions } from "@/lib/portal/tools";
 import { readToolRows, storedDetails } from "@/lib/portal/team-tools";
+import { readNeeds, storedNeeds } from "@/lib/portal/team-needs";
 import { measuresFor } from "@/lib/portal/measures";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
@@ -1193,7 +1194,9 @@ export async function submitTeamTools(_prev: FormState, formData: FormData): Pro
 
   const strings = (name: string) => formData.getAll(name).filter((v): v is string => typeof v === "string");
   const entries = readToolRows(strings("rows"), (name) => text(formData, name), strings);
-  if (entries.length === 0) return { error: "invalid" };
+  // The team questions (expectations, gaps, what they want to learn) are optional; the form needs one of the two parts.
+  const needs = readNeeds((name) => text(formData, name), strings);
+  if (entries.length === 0 && !needs) return { error: "invalid" };
 
   const limit = await checkRateLimit("portal-team-tools", user.id, 20, 3600);
   if (!limit.allowed) return { error: "rate" };
@@ -1209,18 +1212,33 @@ export async function submitTeamTools(_prev: FormState, formData: FormData): Pro
     for (const i of items ?? []) visible.add(i.id as string);
   }
 
-  const { error } = await supabase.from("team_tools").insert(
-    entries.map((e) => ({
+  if (entries.length > 0) {
+    const { error } = await supabase.from("team_tools").insert(
+      entries.map((e) => ({
+        project_id: project.id,
+        department_id: e.departmentId || null,
+        user_id: user.id,
+        state: e.state,
+        kind: e.kind,
+        plan: e.plan,
+        details: encryptField(storedDetails(e, e.problemIds.filter((id) => visible.has(id)))),
+      }))
+    );
+    if (error) return { error: classify(error) };
+  }
+  if (needs) {
+    // One answer per person and team: sending again replaces the earlier one.
+    const old = supabase.from("team_needs").delete().eq("project_id", project.id).eq("user_id", user.id);
+    await (needs.departmentId ? old.eq("department_id", needs.departmentId) : old.is("department_id", null));
+    const { error } = await supabase.from("team_needs").insert({
       project_id: project.id,
-      department_id: e.departmentId || null,
+      department_id: needs.departmentId || null,
       user_id: user.id,
-      state: e.state,
-      kind: e.kind,
-      plan: e.plan,
-      details: encryptField(storedDetails(e, e.problemIds.filter((id) => visible.has(id)))),
-    }))
-  );
-  if (error) return { error: classify(error) };
+      comfort: needs.comfort === "" ? null : needs.comfort,
+      details: encryptField(storedNeeds(needs)),
+    });
+    if (error) return { error: classify(error) };
+  }
   return { ok: true };
 }
 

@@ -5,12 +5,15 @@ import { z } from "zod";
  * like to connect. Each entry is one tool, optionally tied to the problems it helps with. Pure; no I/O.
  */
 
-/** Uses it today / already connected to something / would like to connect or try it. */
-export const TOOL_STATES = ["using", "connected", "wish"] as const;
+/** Uses it today / already connected to something / would like to connect or try it / used to use it and stopped. */
+export const TOOL_STATES = ["using", "connected", "wish", "former"] as const;
 export type ToolState = (typeof TOOL_STATES)[number];
 /** An app on its own, a plugin or connector for another app, or anything else. */
 export const TOOL_KINDS = ["app", "plugin", "other"] as const;
 export type ToolKindChoice = (typeof TOOL_KINDS)[number];
+/** Why a team stopped using a tool: a few quick reasons, plus a free note. */
+export const STOP_REASONS = ["cost", "not_working", "found_better", "quality", "no_time", "team_change"] as const;
+export type StopReason = (typeof STOP_REASONS)[number];
 export const TOOL_PLANS = ["free", "paid", "unknown"] as const;
 export type ToolPlan = (typeof TOOL_PLANS)[number];
 
@@ -44,6 +47,8 @@ export const toolEntryInput = z.object({
   use: clip(1500),
   connectsTo: clip(300),
   expectation: clip(1500),
+  stopReasons: z.array(z.enum(STOP_REASONS)).max(STOP_REASONS.length),
+  stopNote: clip(1500),
   departmentId: z.union([z.string().uuid(), z.literal("")]),
   problemIds: z.array(z.string().uuid()).max(MAX_PROBLEMS_PER_TOOL),
 });
@@ -55,6 +60,8 @@ export interface ToolDetails {
   use: string;
   connectsTo: string;
   expectation: string;
+  stopReasons: StopReason[];
+  stopNote: string;
   problemIds: string[];
 }
 
@@ -66,6 +73,9 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
     use: entry.use,
     connectsTo: entry.connectsTo,
     expectation: entry.expectation,
+    // Only a tool that was dropped carries a reason.
+    stopReasons: entry.state === "former" ? Array.from(new Set(entry.stopReasons)) : [],
+    stopNote: entry.state === "former" ? entry.stopNote : "",
     problemIds,
   };
   return JSON.stringify(details);
@@ -73,7 +83,7 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
 
 /** Reads stored details back; anything unreadable gives an empty entry rather than an error. */
 export function parseDetails(raw: string | null): ToolDetails {
-  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", problemIds: [] };
+  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", problemIds: [] };
   if (!raw) return empty;
   try {
     const v = JSON.parse(raw) as Partial<ToolDetails>;
@@ -84,6 +94,8 @@ export function parseDetails(raw: string | null): ToolDetails {
       use: str(v.use),
       connectsTo: str(v.connectsTo),
       expectation: str(v.expectation),
+      stopReasons: Array.isArray(v.stopReasons) ? v.stopReasons.filter((x): x is StopReason => (STOP_REASONS as readonly unknown[]).includes(x)) : [],
+      stopNote: str(v.stopNote),
       problemIds: Array.isArray(v.problemIds) ? v.problemIds.filter((x): x is string => typeof x === "string") : [],
     };
   } catch {
@@ -109,6 +121,8 @@ export function readToolRows(rows: string[], get: (name: string) => string, all:
       use: get(`use_${n}`),
       connectsTo: get(`connectsTo_${n}`),
       expectation: get(`expectation_${n}`),
+      stopReasons: all(`stopReasons_${n}`),
+      stopNote: get(`stopNote_${n}`),
       departmentId: get(`department_${n}`),
       problemIds: all(`problems_${n}`),
     });

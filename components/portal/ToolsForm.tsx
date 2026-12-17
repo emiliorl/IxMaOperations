@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Clapperboard,
+  History,
   Image as ImageIcon,
   Link2,
   Loader2,
@@ -25,7 +26,9 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
 import { CONNECTION_SUGGESTIONS, categoryOf, iconFor, problemsForTool, sameTool, toolTiles, type ToolCategory } from "@/lib/portal/tool-catalog";
-import { TOOL_KINDS, TOOL_PLANS, TOOL_STATES, TOOL_SUGGESTIONS, toolKey } from "@/lib/portal/team-tools";
+import { GAP_OPTIONS, LEARN_OPTIONS } from "@/lib/portal/team-needs";
+import type { NeedsRow } from "@/lib/portal/team-tools-queries";
+import { STOP_REASONS, TOOL_KINDS, TOOL_PLANS, TOOL_STATES, TOOL_SUGGESTIONS, toolKey } from "@/lib/portal/team-tools";
 
 export interface ToolTeam {
   id: string;
@@ -53,7 +56,7 @@ const CATEGORY_ICON: Record<ToolCategory, LucideIcon> = {
   bim: PenTool,
   other: Wrench,
 };
-const STATE_ICON: Record<(typeof TOOL_STATES)[number], LucideIcon> = { using: CheckCircle2, connected: Link2, wish: Sparkles };
+const STATE_ICON: Record<(typeof TOOL_STATES)[number], LucideIcon> = { using: CheckCircle2, connected: Link2, wish: Sparkles, former: History };
 
 /** A coloured badge with the tool's initial and its category icon: easy to spot at a glance. */
 const BADGE_COLORS = ["bg-sky-500/20 text-sky-300", "bg-violet-500/20 text-violet-300", "bg-emerald-500/20 text-emerald-300", "bg-amber-500/20 text-amber-300", "bg-rose-500/20 text-rose-300", "bg-teal-500/20 text-teal-300"];
@@ -129,6 +132,7 @@ function ToolCard({
   const field = (name: string) => `${name}_${n}`;
   const [state, setState] = useState<(typeof TOOL_STATES)[number]>("using");
   const [connects, setConnects] = useState("");
+  const [reasons, setReasons] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>(card.picked);
   const suggested = useMemo(() => problemsForTool(card.name, problems), [card.name, problems]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -136,6 +140,7 @@ function ToolCard({
   const hasConnection = (value: string) => connectionList.some((p) => p.toLowerCase() === value.toLowerCase());
   /** Tapping a suggestion adds it to the field; tapping it again takes it off. What was typed by hand stays. */
   const toggleConnection = (value: string) => setConnects((hasConnection(value) ? connectionList.filter((p) => p.toLowerCase() !== value.toLowerCase()) : [...connectionList, value]).join(", "));
+  const former = state === "former";
   const connectLabel = state === "wish" ? t("connectsToWish") : t("connectsTo");
 
   return (
@@ -167,7 +172,7 @@ function ToolCard({
         )}
       </div>
 
-      <div role="radiogroup" aria-label={t("stateLabel")} className="grid gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-label={t("stateLabel")} className="grid gap-2 sm:grid-cols-2">
         {TOOL_STATES.map((s) => {
           const Icon = STATE_ICON[s];
           const on = state === s;
@@ -187,10 +192,37 @@ function ToolCard({
         })}
       </div>
 
-      <Q label={t("useLabel")}>
+      <Q label={former ? t("useLabelFormer") : t("useLabel")}>
         <Textarea name={field("use")} rows={2} maxLength={1500} placeholder={t("usePlaceholder")} aria-label={t("useLabel")} />
       </Q>
 
+      {former && (
+        <Q label={t("whyStoppedLabel")} help={t("whyStoppedHelp")}>
+          <div className="flex flex-wrap gap-2">
+            {STOP_REASONS.map((r) => {
+              const on = reasons.includes(r);
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setReasons((prev) => (on ? prev.filter((x) => x !== r) : [...prev, r]))}
+                  className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-colors ${on ? "border-amber-400/60 bg-amber-500/10 text-amber-200" : "border-zinc-800 text-zinc-300 hover:border-zinc-500"}`}
+                >
+                  {on && <Check className="h-3 w-3" />}
+                  {t(`stopReason.${r}`)}
+                </button>
+              );
+            })}
+          </div>
+          {reasons.map((r) => (
+            <input key={r} type="hidden" name={field("stopReasons")} value={r} />
+          ))}
+          <Textarea name={field("stopNote")} rows={2} maxLength={1500} placeholder={t("whyStoppedPlaceholder")} aria-label={t("whyStoppedLabel")} />
+        </Q>
+      )}
+
+      {!former && (
       <Q label={connectLabel} help={t("connectsHelp")}>
         <div className="flex flex-wrap gap-1.5">
           {CONNECTION_SUGGESTIONS.map((c) => {
@@ -218,6 +250,7 @@ function ToolCard({
         </div>
         <Input name={field("connectsTo")} value={connects} onChange={(e) => setConnects(e.target.value)} maxLength={300} placeholder={t("connectsPlaceholder")} aria-label={connectLabel} />
       </Q>
+      )}
 
       {suggested.length > 0 && (
         <Q label={t("suggestedProblems")} help={t("suggestedProblemsHelp")}>
@@ -293,7 +326,101 @@ function ToolCard({
   );
 }
 
-export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { locale: string; projectSlug: string; teams: ToolTeam[]; problems: ToolProblem[]; backHref: string }) {
+/** The team part: what they hope to achieve, where the team falls short, where this person struggles, what they want to learn. All optional. */
+function NeedsSection({ teams, initial }: { teams: ToolTeam[]; initial: NeedsRow | null }) {
+  const t = useTranslations("Tools");
+  const [comfort, setComfort] = useState<string>(initial?.comfort ? String(initial.comfort) : "");
+  const [gaps, setGaps] = useState<string[]>(initial?.gaps ?? []);
+  const [learn, setLearn] = useState<string[]>(initial?.learn ?? []);
+  const flip = (set: (f: (p: string[]) => string[]) => void, value: string) => set((p) => (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]));
+  const ticks = (name: string, options: readonly string[], list: string[], set: (f: (p: string[]) => string[]) => void, label: (o: string) => string) => (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const on = list.includes(o);
+        return (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={on}
+            onClick={() => flip(set, o)}
+            className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-colors ${on ? "border-sky-400/60 bg-sky-500/10 text-sky-200" : "border-zinc-800 text-zinc-300 hover:border-zinc-500"}`}
+          >
+            {on && <Check className="h-3 w-3" />}
+            {label(o)}
+          </button>
+        );
+      })}
+      {list.map((o) => (
+        <input key={o} type="hidden" name={name} value={o} />
+      ))}
+    </div>
+  );
+  return (
+    <section className="space-y-5 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 className="text-sm font-semibold text-white">{t("needsTitle")}</h2>
+        <p className="text-xs leading-relaxed text-zinc-500">{t("needsIntro")}</p>
+        {initial && <p className="text-xs text-emerald-400">{t("needsReplace")}</p>}
+      </div>
+
+      <Q label={t("comfortLabel")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-zinc-500">{t("comfortLow")}</span>
+          <div role="radiogroup" aria-label={t("comfortLabel")} className="flex gap-1.5">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={comfort === String(n)}
+                onClick={() => setComfort((c) => (c === String(n) ? "" : String(n)))}
+                className={`flex h-9 w-9 items-center justify-center rounded-md border text-sm transition-colors ${comfort === String(n) ? "border-zinc-300 bg-zinc-100 text-zinc-900" : "border-zinc-800 bg-zinc-900/40 text-zinc-300 hover:border-zinc-600"}`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] text-zinc-500">{t("comfortHigh")}</span>
+        </div>
+        <input type="hidden" name="needs_comfort" value={comfort} />
+      </Q>
+
+      <Q label={t("goalsLabel")} help={t("goalsHelp")}>
+        <Textarea name="needs_goals" rows={3} maxLength={2000} defaultValue={initial?.goals ?? ""} placeholder={t("goalsPlaceholder")} aria-label={t("goalsLabel")} />
+      </Q>
+
+      <Q label={t("gapsLabel")} help={t("gapsHelp")}>
+        {ticks("needs_gaps", GAP_OPTIONS, gaps, setGaps, (o) => t(`gapOption.${o}`))}
+        <Textarea name="needs_gapNote" rows={2} maxLength={2000} defaultValue={initial?.gapNote ?? ""} placeholder={t("gapNotePlaceholder")} aria-label={t("gapsLabel")} />
+      </Q>
+
+      <Q label={t("struggleLabel")} help={t("struggleHelp")}>
+        <Textarea name="needs_struggles" rows={3} maxLength={2000} defaultValue={initial?.struggles ?? ""} aria-label={t("struggleLabel")} />
+      </Q>
+
+      <Q label={t("learnLabel")}>
+        {ticks("needs_learn", LEARN_OPTIONS, learn, setLearn, (o) => t(`learnOption.${o}`))}
+        <Textarea name="needs_learnNote" rows={2} maxLength={2000} defaultValue={initial?.learnNote ?? ""} placeholder={t("learnNotePlaceholder")} aria-label={t("learnLabel")} />
+      </Q>
+
+      {teams.length > 1 && (
+        <Q label={t("teamLabel")}>
+          <select name="needs_department" defaultValue={initial?.departmentId ?? ""} className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100" aria-label={t("teamLabel")}>
+            <option value="">{t("teamNone")}</option>
+            {teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+              </option>
+            ))}
+          </select>
+        </Q>
+      )}
+      {teams.length === 1 && <input type="hidden" name="needs_department" value={teams[0].id} />}
+    </section>
+  );
+}
+
+export function ToolsForm({ locale, projectSlug, teams, problems, backHref, initialNeeds }: { locale: string; projectSlug: string; teams: ToolTeam[]; problems: ToolProblem[]; backHref: string; initialNeeds: NeedsRow | null }) {
   const t = useTranslations("Tools");
   const [state, action, pending] = useActionState<FormState, FormData>(submitTeamTools, {});
   const [cards, setCards] = useState<CardData[]>([{ n: 0, name: "", picked: [] }]);
@@ -356,9 +483,12 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { 
         ))}
       </datalist>
 
+      <NeedsSection teams={teams} initial={initialNeeds} />
+
+      <h2 className="border-t border-zinc-800 pt-8 text-lg font-semibold text-white">{t("toolsSectionTitle")}</h2>
       <section className="space-y-4 rounded-xl border border-zinc-800/80 bg-zinc-900/20 p-4 sm:p-5">
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-white">{t("tilesTitle")}</h2>
+          <h3 className="text-sm font-semibold text-white">{t("tilesTitle")}</h3>
           <p className="text-xs text-zinc-500">{t("tilesHelp")}</p>
         </div>
         {tileGroups.map((g) => (
@@ -420,7 +550,7 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { 
         </p>
       )}
       <div className="space-y-2 border-t border-zinc-800 pt-5">
-        <Button type="submit" size="lg" disabled={pending || filled === 0} className="gap-2">
+        <Button type="submit" size="lg" disabled={pending} className="gap-2">
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
           {pending ? t("sending") : filled > 1 ? t("sendMany", { n: filled }) : t("send")}
         </Button>
