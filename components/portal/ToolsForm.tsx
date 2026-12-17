@@ -132,11 +132,10 @@ function ToolCard({
   const [picked, setPicked] = useState<string[]>(card.picked);
   const suggested = useMemo(() => problemsForTool(card.name, problems), [card.name, problems]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const addConnection = (value: string) =>
-    setConnects((prev) => {
-      const parts = prev.split(",").map((s) => s.trim()).filter(Boolean);
-      return parts.some((p) => p.toLowerCase() === value.toLowerCase()) ? prev : [...parts, value].join(", ");
-    });
+  const connectionList = connects.split(",").map((x) => x.trim()).filter(Boolean);
+  const hasConnection = (value: string) => connectionList.some((p) => p.toLowerCase() === value.toLowerCase());
+  /** Tapping a suggestion adds it to the field; tapping it again takes it off. What was typed by hand stays. */
+  const toggleConnection = (value: string) => setConnects((hasConnection(value) ? connectionList.filter((p) => p.toLowerCase() !== value.toLowerCase()) : [...connectionList, value]).join(", "));
   const connectLabel = state === "wish" ? t("connectsToWish") : t("connectsTo");
 
   return (
@@ -192,26 +191,32 @@ function ToolCard({
         <Textarea name={field("use")} rows={2} maxLength={1500} placeholder={t("usePlaceholder")} aria-label={t("useLabel")} />
       </Q>
 
-      <Q label={connectLabel}>
-        <Input name={field("connectsTo")} value={connects} onChange={(e) => setConnects(e.target.value)} maxLength={300} placeholder={t("connectsPlaceholder")} aria-label={connectLabel} />
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {CONNECTION_SUGGESTIONS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => addConnection(c)}
-              className="flex items-center gap-1.5 rounded-full border border-zinc-800 py-1 pl-1.5 pr-2.5 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-100"
-            >
-              {iconFor(c) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={iconFor(c) ?? ""} alt="" width={14} height={14} className="h-3.5 w-3.5 rounded-sm bg-white/95 object-contain" aria-hidden />
-              ) : (
-                <Plus className="h-3 w-3" />
-              )}
-              {c}
-            </button>
-          ))}
+      <Q label={connectLabel} help={t("connectsHelp")}>
+        <div className="flex flex-wrap gap-1.5">
+          {CONNECTION_SUGGESTIONS.map((c) => {
+            const on = hasConnection(c);
+            const icon = iconFor(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => toggleConnection(c)}
+                aria-pressed={on}
+                className={`flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-2.5 text-[11px] transition-colors ${on ? "border-emerald-400/60 bg-emerald-500/10 text-emerald-200" : "border-zinc-800 text-zinc-400 hover:border-zinc-500 hover:text-zinc-100"}`}
+              >
+                {icon ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={icon} alt="" width={14} height={14} className="h-3.5 w-3.5 rounded-sm bg-white/95 object-contain" aria-hidden />
+                ) : (
+                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-zinc-700 text-[9px] font-semibold text-zinc-200" aria-hidden>{c.charAt(0)}</span>
+                )}
+                {c}
+                {on && <Check className="h-3 w-3" />}
+              </button>
+            );
+          })}
         </div>
+        <Input name={field("connectsTo")} value={connects} onChange={(e) => setConnects(e.target.value)} maxLength={300} placeholder={t("connectsPlaceholder")} aria-label={connectLabel} />
       </Q>
 
       {suggested.length > 0 && (
@@ -380,6 +385,10 @@ export function ToolsForm({ locale, projectSlug, teams, problems, backHref }: { 
             </div>
           </div>
         ))}
+        <button type="button" onClick={addBlank} className="flex items-center gap-2 rounded-lg border border-dashed border-zinc-700 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white">
+          <Plus className="h-4 w-4" />
+          {t("tileOther")}
+        </button>
       </section>
 
       <ul className="space-y-4">

@@ -67,7 +67,7 @@ const ICONS: [string, string][] = [
   ["midjourney", "midjourney"], ["firefly", "firefly"], ["canva", "canva"], ["read ai", "read-ai"],
   ["monday", "monday"], ["notion", "notion"], ["veras", "veras"], ["lookx", "lookx"], ["krea", "krea"], ["magnific", "magnific"], ["comfyui", "comfyui"],
   ["kling", "kling"], ["runway", "runway"], ["otter.ai", "otter"], ["google drive", "google-drive"], ["google docs", "google-docs"], ["google slides", "google-slides"], ["google meet", "google-meet"], ["gmail", "gmail"], ["google calendar", "google-calendar"],
-  ["google sheets", "google-sheets"], ["slack", "slack"], ["revit", "revit"], ["whatsapp", "whatsapp"],
+  ["google sheets", "google-sheets"], ["revit", "revit"],
 ];
 
 /** The icon file for a tool, or null (the form then shows a coloured initial). Uses whole words, so "Makeup" is not "Make". */
@@ -128,4 +128,4 @@ export function toolTiles(problems: { tools: string[] }[]): ToolTile[] {
 }
 
 /** Things tools are commonly connected to; one tap adds it to the "connected to" field. */
-export const CONNECTION_SUGGESTIONS = ["Google Drive", "Google Docs", "Google Slides", "Google Sheets", "Gmail", "Google Calendar", "Monday", "Slack", "Excel", "Revit", "WhatsApp"] as const;
+export const CONNECTION_SUGGESTIONS = ["Google Drive", "Google Docs", "Google Slides", "Google Sheets", "Gmail", "Google Calendar", "Monday", "Excel", "Revit"] as const;

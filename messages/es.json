@@ -1411,13 +1411,14 @@
     }
   },
   "Tools": {
+    "tileOther": "Otra herramienta",
     "tileRemove": "Toca de nuevo para quitarla",
     "usePlaceholder": "Ej.: resumir actas de reunión, redactar correos…",
     "suggestedProblems": "¿Es para alguno de estos problemas?",
     "suggestedProblemsHelp": "Tu plan ya recomienda esta herramienta para estos. Toca para marcar o quitar; es opcional.",
     "moreDetails": "Más detalles (opcional)",
     "tilesTitle": "Toca las herramientas que conoces",
-    "tilesHelp": "Cada una abre una tarjeta lista para completar. Si no está en la lista, escribe su nombre abajo.",
+    "tilesHelp": "Toca las que usas o te interesan; cada una abre una tarjeta. ¿No está la tuya? Usa «Otra herramienta».",
     "tilesFromProblems": "Recomendadas en tus problemas",
     "tilesCommon": "Comunes",
     "addOther": "Otra herramienta",
@@ -1438,8 +1439,8 @@
     "useHelp": "En una o dos frases: qué tarea haces con ella. Si aún no la usas, para qué te gustaría.",
     "connectsTo": "¿Con qué está conectada?",
     "connectsToWish": "¿Con qué te gustaría conectarla?",
-    "connectsHelp": "Por ejemplo Google Drive, Monday, Gmail, Revit. Déjalo vacío si no aplica.",
-    "connectsPlaceholder": "Google Drive, Monday…",
+    "connectsHelp": "Toca las que apliquen o escribe otras. «Conectada» quiere decir que la herramienta ya tiene acceso a esa app (por ejemplo, Claude leyendo tu Google Drive).",
+    "connectsPlaceholder": "Otras: escríbelas aquí, separadas por comas",
     "kindLabel": "¿Qué tipo es?",
     "kind": {
       "app": "Aplicación",

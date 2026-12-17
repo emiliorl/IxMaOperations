@@ -1411,13 +1411,14 @@
     }
   },
   "Tools": {
+    "tileOther": "Another tool",
     "tileRemove": "Tap again to remove it",
     "usePlaceholder": "E.g. summarise meeting notes, draft emails…",
     "suggestedProblems": "Is it for any of these problems?",
     "suggestedProblemsHelp": "Your plan already recommends this tool for these. Tap to tick or untick; optional.",
     "moreDetails": "More details (optional)",
     "tilesTitle": "Tap the tools you know",
-    "tilesHelp": "Each one opens a card ready to fill in. If it isn't listed, type its name below.",
+    "tilesHelp": "Tap the ones you use or are interested in; each opens a card. Not listed? Use \"Another tool\".",
     "tilesFromProblems": "Recommended in your problems",
     "tilesCommon": "Common",
     "addOther": "Another tool",
@@ -1438,8 +1439,8 @@
     "useHelp": "One or two sentences: the task you do with it. If you don't use it yet, what you'd like it for.",
     "connectsTo": "What is it connected to?",
     "connectsToWish": "What would you like to connect it to?",
-    "connectsHelp": "For example Google Drive, Monday, Gmail, Revit. Leave empty if it doesn't apply.",
-    "connectsPlaceholder": "Google Drive, Monday…",
+    "connectsHelp": "Tap the ones that apply or type others. \"Connected\" means the tool already has access to that app (for example, Claude reading your Google Drive).",
+    "connectsPlaceholder": "Others: type them here, separated by commas",
     "kindLabel": "What kind is it?",
     "kind": {
       "app": "App",
