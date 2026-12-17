@@ -46,6 +46,7 @@ export default async function ToolsResponsesPage(props: { params: Promise<{ loca
         </p>
       )}
       {r.connectsTo && <p className="break-words"><span className="text-zinc-500">{r.state === "wish" ? t("connectsToWishShort") : t("connectsToShort")}: </span>{r.connectsTo}</p>}
+      {r.untapped && <p className="whitespace-pre-wrap break-words"><span className="text-zinc-500">{t("untappedShort")}: </span>{r.untapped}</p>}
       {r.expectation && <p className="whitespace-pre-wrap break-words"><span className="text-zinc-500">{t("expectationShort")}: </span>{r.expectation}</p>}
       {r.link && (
         <p className="break-all text-xs">

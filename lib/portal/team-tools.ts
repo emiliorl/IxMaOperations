@@ -49,6 +49,7 @@ export const toolEntryInput = z.object({
   expectation: clip(1500),
   stopReasons: z.array(z.enum(STOP_REASONS)).max(STOP_REASONS.length),
   stopNote: clip(1500),
+  untapped: clip(1500),
   departmentId: z.union([z.string().uuid(), z.literal("")]),
   problemIds: z.array(z.string().uuid()).max(MAX_PROBLEMS_PER_TOOL),
 });
@@ -62,6 +63,8 @@ export interface ToolDetails {
   expectation: string;
   stopReasons: StopReason[];
   stopNote: string;
+  /** What they feel they do not get the most out of (only asked of tools they use). */
+  untapped: string;
   problemIds: string[];
 }
 
@@ -76,6 +79,7 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
     // Only a tool that was dropped carries a reason.
     stopReasons: entry.state === "former" ? Array.from(new Set(entry.stopReasons)) : [],
     stopNote: entry.state === "former" ? entry.stopNote : "",
+    untapped: entry.state === "using" || entry.state === "connected" ? entry.untapped : "",
     problemIds,
   };
   return JSON.stringify(details);
@@ -83,7 +87,7 @@ export function storedDetails(entry: ToolEntryInput, problemIds: string[]): stri
 
 /** Reads stored details back; anything unreadable gives an empty entry rather than an error. */
 export function parseDetails(raw: string | null): ToolDetails {
-  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", problemIds: [] };
+  const empty: ToolDetails = { name: "", link: null, use: "", connectsTo: "", expectation: "", stopReasons: [], stopNote: "", untapped: "", problemIds: [] };
   if (!raw) return empty;
   try {
     const v = JSON.parse(raw) as Partial<ToolDetails>;
@@ -96,6 +100,7 @@ export function parseDetails(raw: string | null): ToolDetails {
       expectation: str(v.expectation),
       stopReasons: Array.isArray(v.stopReasons) ? v.stopReasons.filter((x): x is StopReason => (STOP_REASONS as readonly unknown[]).includes(x)) : [],
       stopNote: str(v.stopNote),
+      untapped: str(v.untapped),
       problemIds: Array.isArray(v.problemIds) ? v.problemIds.filter((x): x is string => typeof x === "string") : [],
     };
   } catch {
@@ -123,6 +128,7 @@ export function readToolRows(rows: string[], get: (name: string) => string, all:
       expectation: get(`expectation_${n}`),
       stopReasons: all(`stopReasons_${n}`),
       stopNote: get(`stopNote_${n}`),
+      untapped: get(`untapped_${n}`),
       departmentId: get(`department_${n}`),
       problemIds: all(`problems_${n}`),
     });

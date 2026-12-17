@@ -139,6 +139,7 @@ function ToolCard({
   /** Tapping a suggestion adds it to the field; tapping it again takes it off. What was typed by hand stays. */
   const toggleConnection = (value: string) => setConnects((hasConnection(value) ? connectionList.filter((p) => p.toLowerCase() !== value.toLowerCase()) : [...connectionList, value]).join(", "));
   const former = state === "former";
+  const inUse = state === "using" || state === "connected";
   const connectLabel = state === "wish" ? t("connectsToWish") : t("connectsTo");
 
   return (
@@ -248,6 +249,12 @@ function ToolCard({
         </div>
         <Input name={field("connectsTo")} value={connects} onChange={(e) => setConnects(e.target.value)} maxLength={300} placeholder={t("connectsPlaceholder")} aria-label={connectLabel} />
       </Q>
+      )}
+
+      {inUse && (
+        <Q label={t("untappedLabel")} help={t("untappedHelp")}>
+          <Textarea name={field("untapped")} rows={2} maxLength={1500} placeholder={t("untappedPlaceholder")} aria-label={t("untappedLabel")} />
+        </Q>
       )}
 
       {suggested.length > 0 && (
