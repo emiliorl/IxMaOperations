@@ -162,6 +162,33 @@ ${notice}
   return sent ? { ok: true } : { ok: false, error: "send_failed" };
 }
 
+/**
+ * "Forgot password": emails a one-time link to whoever owns this address, if there is such an account.
+ * Always quiet about the outcome (the caller shows the same message either way), so it can't be used
+ * to find out who has an account.
+ */
+export async function sendPasswordResetEmail(email: string, locale: string): Promise<void> {
+  const userId = await findPersonByEmail(email);
+  if (!userId) return;
+  const link = await inviteLinkFor(userId, locale);
+  if (!link) return;
+
+  const isEs = locale === "es";
+  const subject = isEs ? "Restablece tu contraseña de IxMa Operations" : "Reset your IxMa Operations password";
+  const title = isEs ? "Restablece tu contraseña" : "Reset your password";
+  const intro = isEs
+    ? "Recibimos una solicitud para restablecer la contraseña de tu cuenta. Haz clic en el botón de abajo para elegir una nueva."
+    : "We received a request to reset your account password. Click the button below to choose a new one.";
+  const actionLabel = isEs ? "Elegir nueva contraseña" : "Choose a new password";
+  const notice = isEs
+    ? "Este enlace es de uso único y expira en 1 hora. Si no lo solicitaste, puedes ignorar este mensaje: tu contraseña no cambiará."
+    : "This one-time link expires in 1 hour. If you didn't request it, you can ignore this message: your password will not change.";
+
+  const html = buildBrandedEmailHtml({ title, intro, action: { label: actionLabel, url: link }, notice, locale: isEs ? "es" : "en" });
+  const text = `${intro}\n\n${link}\n\n${notice}\n\n— ${isEs ? "Equipo de IxMa Operations" : "The IxMa Operations Team"}`;
+  await sendPortalEmail({ to: email, subject, text, html });
+}
+
 export interface UserLoginStatus {
   lastSignInAt: string | null;
   hasLoggedIn: boolean;

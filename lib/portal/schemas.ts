@@ -52,6 +52,8 @@ export const onsitePresenceInput = z.object({
   enabled: z.boolean(),
 });
 
+export const resetRequestInput = z.object({ email: z.string().trim().email().max(254) });
+
 export const loginInput = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(200),

@@ -20,7 +20,7 @@ import { readNeeds, storedNeeds } from "@/lib/portal/team-needs";
 import { measuresFor } from "@/lib/portal/measures";
 import { isActiveTicket } from "@/lib/portal/plan";
 import { validateNewPassword } from "@/lib/portal/password";
-import { createPortalAccount, inviteLinkFor, sendInviteEmailFor } from "@/lib/portal/people";
+import { createPortalAccount, inviteLinkFor, sendInviteEmailFor, sendPasswordResetEmail } from "@/lib/portal/people";
 import { saveAttachments } from "@/lib/portal/save-attachments";
 import { putProjectFile, projectFilePath, removeProjectFile } from "@/lib/portal/storage";
 import { sanitizeFileName } from "@/lib/portal/attachments";
@@ -43,6 +43,7 @@ import {
   removeOnsiteVisitInput,
   removeCompanyAccessInput,
   removeMemberInput,
+  resetRequestInput,
   removeSharedFileInput,
   problemEditInput,
   sharedFileInput,
@@ -136,6 +137,34 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const { data: mine } = await supabase.from("profiles").select("locale").eq("id", signedIn.user.id).maybeSingle();
   redirect({ href: "/portal", locale: parseLanguage((mine as { locale?: string } | null)?.locale) ?? locale });
   return {};
+}
+
+export interface ResetRequestState {
+  error?: "invalid" | "rate" | "unavailable";
+  /** The request was accepted. Shown whether or not the address has an account. */
+  sent?: boolean;
+}
+
+/** "Forgot password": emails a one-time reset link. The answer never reveals whether the address has an account. */
+export async function requestPasswordReset(_prev: ResetRequestState, formData: FormData): Promise<ResetRequestState> {
+  const locale = pickLocale(formData.get("locale"));
+  const parsed = resetRequestInput.safeParse({ email: text(formData, "email") });
+  if (!parsed.success) return { error: "invalid" };
+  if (!supabaseConfigured()) return { error: "unavailable" };
+
+  const ip = clientIpFromHeaders(await headers());
+  const [byIp, byEmail] = await Promise.all([
+    checkRateLimit("portal-reset", ip, 5, 3600, { failClosed: true }),
+    checkRateLimit("portal-reset-email", parsed.data.email.toLowerCase(), 3, 3600, { failClosed: true }),
+  ]);
+  if (!byIp.allowed || !byEmail.allowed) return { error: "rate" };
+
+  try {
+    await sendPasswordResetEmail(parsed.data.email, locale);
+  } catch (e) {
+    console.error("[reset] could not send:", e instanceof Error ? e.message : e);
+  }
+  return { sent: true };
 }
 
 export async function signOut(formData: FormData): Promise<void> {

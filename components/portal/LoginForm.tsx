@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { signIn, type FormState } from "@/app/[locale]/portal/actions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -35,6 +36,9 @@ export function LoginForm({ locale }: { locale: string }) {
             hidePasswordLabel={t("hidePassword")}
           />
         </Field>
+        <Link href="/portal/forgot-password" className="inline-block text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-4">
+          {t("forgotLink")}
+        </Link>
         {state.error && (
           <p role="alert" className="text-xs text-red-400">
             {t(errorMessageKey(state.error, "login"))}
